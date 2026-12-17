@@ -93,3 +93,9 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 
 ## 2026-12-17 — izolacja projektu
 - **bats-core 1.14.0 skopiowany do `tests/bats-core/`** (decyzja użytkownika). Powód: izolacja ukrywa katalog domowy, a `bats` był w `~/.local/bin`, więc testy przestały ruszać. Kopia działa w izolacji i w kontenerze, wersja stała (MIT, pobrane z GitHuba, tylko `bin/`, `lib/`, `libexec/`, `LICENSE.md`). Odrzucone: odsłonięcie `~/.local/bin` w ustawieniach (słabsza izolacja, zależność od komputera).
+
+## 2026-12-17 — start z centrali (formularz, ścieżka szybka)
+- **Wybory:** poziom „izolacja”; commity robi agent po każdym sprawdzonym kroku; karty przy każdej decyzji o wyglądzie i działaniu. Wszystkie praktyki „zawsze” poza tymi na prośbę: szkic, prototyp, słownik, makiety, kopia w prywatnym repo, testy w przeglądarce, symulowani użytkownicy, telefon, tryb nauki, przegląd zasad, ocena projektu. Nic pominiętego.
+- **Ogólne zasady bez kopii w `CLAUDE.md` projektu** (decyzja użytkownika). Powód: są w osobistym `~/.claude/CLAUDE.md`, kopia dublowałaby je w każdej rozmowie. Projekt dostał tylko `@HANDOVER.md`, „Ten projekt”, „Granice pracy” i linie wzoru, których nie ma w osobistych. Spór „ogólne do `~/.claude/`” kontra „tylko do projektu”: w tym projekcie wygrywa wzór (z izolacją agent i tak nie zapisze w `~/.claude/`). Odrzucone: pełna kopia wzoru.
+- **Formatowanie: shfmt** (decyzja użytkownika). Powód: shellcheck szuka błędów, ale nie pilnuje wyglądu kodu. shfmt 3.14.1 z repo Archa, BSD-3, ok. 3,5 MB. Instaluje użytkownik (`sudo pacman -S shfmt`); włączenie w `tests/sprawdz` po instalacji. Odrzucone: bez formatowania.
+- *Założenia agenta:* testy w przeglądarce nie mają zastosowania (program terminalowy); `zbuduj` i `narzedzia/` ze wzoru commitowane bez zmian (kontener nie jest potrzebny, bramka sprawdza style tylko przy plikach CSS); termin przeglądu zasad 2027-01-17.

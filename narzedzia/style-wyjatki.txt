@@ -1,0 +1,3 @@
+# Stare miejsca w stylach sprzed narzędzia narzedzia/style-zmienne.js: bramka commitu ich nie blokuje.
+# Jedna linia na miejsce: plik: właściwość: wartość (kolejność i numery linii nie mają znaczenia).
+# Nowe style biorą kolory, odstępy i zaokrąglenia ze zmiennych w :root. Poprawione miejsce można stąd usunąć.

@@ -1,10 +1,19 @@
 # sekrety i pliki lokalne
 .env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pem
+key.properties
 *.local.json
 .claude/settings.local.json
 # wyniki próbnych eksportów
 /eksport*/
 HANDOVER.md
+# Robocze prototypy i raporty połączeń kontenera
+_prototyp/
+.narzedzia/
 # Wyniki /post-mortem (zawierają Twoje prompty)
 .post-mortem/
 # Raport /sprawdz-izolacje (czyta go sesja centrali)
