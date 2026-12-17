@@ -76,3 +76,6 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 
 ## 2026-12-17 — krok 4 (import paczek)
 - **Repo dodatkowe (np. `chaotic-aur`) nie mają pierwszeństwa przed repo Archa** (decyzja użytkownika). Kolejność: repo dystrybucji > core/extra/multilib > repo dodatkowe > AUR = Flatpak. Odrzucone: repo dodatkowe przed `extra`.
+
+## 2026-12-17 — izolacja projektu
+- **bats-core 1.14.0 skopiowany do `tests/bats-core/`** (decyzja użytkownika). Powód: izolacja ukrywa katalog domowy, a `bats` był w `~/.local/bin`, więc testy przestały ruszać. Kopia działa w izolacji i w kontenerze, wersja stała (MIT, pobrane z GitHuba, tylko `bin/`, `lib/`, `libexec/`, `LICENSE.md`). Odrzucone: odsłonięcie `~/.local/bin` w ustawieniach (słabsza izolacja, zależność od komputera).

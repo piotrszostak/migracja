@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Pełne sprawdzenie projektu: wszystkie testy bats i shellcheck. Woła je bramka przed commitem.
+set -euo pipefail
+katalog=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$katalog"
+tests/bats-core/bin/bats tests/
+# Bez LC_ALL shellcheck pada na polskich znakach.
+LC_ALL=C.UTF-8 shellcheck -s bash lib/*.sh tests/*.bats tests/helper.bash tests/atrapy/* tests/sprawdz bin/*
+echo 'Sprawdzenie: OK.'
