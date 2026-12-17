@@ -55,6 +55,10 @@ htop, kcalc, pipewire
 == Paczki systemowe, pominięte (1) ==
 linux
 
+== Środowisko pulpitu Plasma, pominięte (1) ==
+Na nowym systemie z Plasmą już będą. W nawiasie ostatnie użycie.
+plasma-desktop
+
 == Do wglądu ==
 Programy z bazy KDE bez pliku .desktop (pominięte):
    /usr/lib/xdg-desktop-portal-kde (1)
@@ -95,6 +99,7 @@ EOF2
     grep -qP '^bez_sladow\t-\thtop\tjawna\t.*\t-$' "$EKSPORT/programy.tsv"
     grep -qP '\tcom\.brave\.Browser\tflatpak\t.*\t-$' "$EKSPORT/programy.tsv"
     run ! grep -qP '\tlinux\t' "$EKSPORT/programy.tsv"
+    run ! grep -qP '\tplasma-desktop\t' "$EKSPORT/programy.tsv"
     [ "$(head -1 "$EKSPORT/programy.tsv")" = "$(printf '# status\tkategoria\tid\ttyp\twynik\tkde\tterminal\tostatnie\tpowod\trepo')" ]
     grep -qxP 'com\.brave\.Browser\tsystem\tflathub' "$EKSPORT/flatpaki.tsv"
     grep -qxP 'flathub\thttps://dl\.flathub\.org/repo/\tsystem' "$EKSPORT/zrodla-flatpak.tsv"

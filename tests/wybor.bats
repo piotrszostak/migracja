@@ -75,8 +75,8 @@ EOF
     [ "$output" = "$(printf 'Internet\tfloorp\t2026-08-16\tON')" ]
 }
 
-@test "wybor_pozycje: same systemowe i puste wejście nie dają żadnej listy" {
-    run wybor_pozycje < <(printf 'systemowa\t-\tlinux\tjawna\t0.00\t0\t0\t-\t-\n')
+@test "wybor_pozycje: same systemowe, części pulpitu i puste wejście nie dają żadnej listy" {
+    run wybor_pozycje < <(printf 'systemowa\t-\tlinux\tjawna\t0.00\t0\t0\t-\t-\npulpit\t-\tspectacle\tjawna\t0.00\t3\t0\t1787000500\t-\n')
     [ "$status" -eq 0 ]
     [ -z "$output" ]
     run wybor_pozycje </dev/null

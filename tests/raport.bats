@@ -14,6 +14,8 @@ tab() { sed 's/ /\t/g; s/_SP_/ /g'; }
 ranking_przyklad() {
     tab <<'EOF'
 systemowa - linux jawna 0.00 0 0 - -
+pulpit - plasma-desktop jawna 0.00 0 0 - -
+pulpit - spectacle jawna 0.00 3 0 1787000500 -
 bez_sladow - cups jawna 0.00 0 0 - -
 bez_sladow - pipewire jawna 0.00 0 0 - -
 uzywany Internet floorp jawna 1.06 50 3 1787000500 -
@@ -61,6 +63,10 @@ cups, pipewire
 
 == Paczki systemowe, pominięte (1) ==
 linux
+
+== Środowisko pulpitu Plasma, pominięte (2) ==
+Na nowym systemie z Plasmą już będą. W nawiasie ostatnie użycie.
+plasma-desktop, spectacle (2026-08-17)
 
 == Do wglądu ==
 Programy z bazy KDE bez pliku .desktop (pominięte):

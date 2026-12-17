@@ -8,7 +8,8 @@
 #   agent    <agent KDE bez pliku .desktop> <zdarzenia>
 #   nieznane <słowo z historii bez programu> <różne linie>
 # Wyjście: raport dla człowieka. Kategorie w kolejności z planu, w każdej najwyżej 10
-# używanych i wszystkie nieużywane; potem „bez śladów użycia”, systemowe i do wglądu.
+# używanych i wszystkie nieużywane; potem „bez śladów użycia”, systemowe, części pulpitu
+# Plasma i do wglądu.
 # Daty w strefie czasowej z TZ.
 raport_tekst() {
     awk -F '\t' '
@@ -33,6 +34,7 @@ raport_tekst() {
             st = $1; k = $2
             if (st == "bez_sladow") { bez[++nbez] = $3; next }
             if (st == "systemowa") { sys[++nsys] = $3; next }
+            if (st == "pulpit") { pulp[++npulp] = $3 (($8 ~ /^[0-9]+$/) ? " (" data($8) ")" : ""); next }
             if (!(k in pozycja)) { kol[++nkat] = k; pozycja[k] = nkat }
             linia = sprintf("%-26s", nazwa($3, $4))
             if (st == "uzywany") {
@@ -82,6 +84,12 @@ raport_tekst() {
                 print ""
                 print "== Paczki systemowe, pominięte (" nsys ") =="
                 lista(sys, nsys)
+            }
+            if (npulp) {
+                print ""
+                print "== Środowisko pulpitu Plasma, pominięte (" npulp ") =="
+                print "Na nowym systemie z Plasmą już będą. W nawiasie ostatnie użycie."
+                lista(pulp, npulp)
             }
             if (nag || nnz) {
                 print ""

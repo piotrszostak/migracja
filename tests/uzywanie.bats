@@ -40,9 +40,11 @@ paczka	kio-extras	zaleznosc
 paczka	linux	jawna
 paczka	linux-firmware	zaleznosc
 paczka	pipewire	jawna
+paczka	plasma-desktop	jawna
 paczka	syncthing	jawna
 pewny	alacritty	skrót Meta+Return
 pewny	syncthing	autostart
+pulpit	plasma-desktop
 systemowa	linux
 systemowa	linux-firmware
 terminal	com.brave.Browser	1	1787001000
@@ -64,6 +66,14 @@ EOF
 @test "zbieranie: aplikacja webowa z ~/.local nie trafia do faktów" {
     run uzywanie_zbierz "$WYNIK"
     run ! grep -i webapp "$WYNIK/fakty" "$WYNIK/do_wgladu"
+}
+
+@test "zbieranie: bez grupy plasma (inny pulpit) zbieranie się udaje, bez faktów pulpit" {
+    rm "$ATRAPA_PACMAN_KATALOG/Qqg-plasma"
+    run --separate-stderr uzywanie_zbierz "$WYNIK"
+    [ "$status" -eq 0 ]
+    [ -z "$stderr" ]
+    run ! grep -q '^pulpit' "$WYNIK/fakty"
 }
 
 @test "zbieranie: bez bazy KDE i bez flatpaka zbieranie się udaje, kde_od to -" {

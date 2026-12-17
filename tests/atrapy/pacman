@@ -5,6 +5,8 @@
 #   wlasciciele – linie `<ścieżka>\t<paczka> <wersja>` dla `pacman -Qo [--] ŚCIEŻKA...`
 #   Qqe, Qqd    – wyjście dla `pacman -Qqe` (jawne) i `pacman -Qqd` (zależności)
 #   Qqm         – wyjście dla `pacman -Qqm` (spoza repo); brak pliku = pusto
+#   Qqg-GRUPA   – wyjście dla `pacman -Qqg GRUPA` (zainstalowane z grupy); brak pliku = błąd
+#                 „group not found” i kod 1, jak prawdziwy pacman
 #   Q           – wyjście dla `pacman -Q` (`<paczka> <wersja>`); `pacman -Q NAZWA...` wybiera
 #                 z niego linie, brak paczki = błąd na stderr i kod 1
 #   wywolania   – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
@@ -50,6 +52,15 @@ case "${1:-}" in
     -Qqm)
         [ "$#" -eq 1 ] || odmow "$*"
         [ ! -f "$katalog/Qqm" ] || cat "$katalog/Qqm"
+        ;;
+    -Qqg)
+        [ "$#" -eq 2 ] || odmow "$*"
+        if [ -f "$katalog/Qqg-$2" ]; then
+            cat "$katalog/Qqg-$2"
+        else
+            echo "error: group '$2' was not found" >&2
+            exit 1
+        fi
         ;;
     -Q)
         shift

@@ -44,6 +44,7 @@ uzywanie_zbierz() {
         awk -F '\t' '$3 != "flatpak" { print $2 }' "$tymcz/paczki" | while IFS= read -r p; do
             if uzywanie_systemowa "$p"; then printf 'systemowa\t%s\n' "$p"; fi
         done
+        _uzywanie_pulpit
         _uzywanie_desktop_fakty <"$tymcz/mapa"
         kde_zlicz "$baza" >"$tymcz/kde"
         # Plik .desktop spoza mapy (własny program, odinstalowany) jest pomijany.
@@ -66,6 +67,14 @@ uzywanie_zbierz() {
         cat "$tymcz/nieznane"
     } >"$wy/do_wgladu"
     rm -r "$tymcz"
+}
+
+# Wyjście: linie „pulpit” – zainstalowane paczki z grupy plasma (części pulpitu KDE Plasma).
+_uzywanie_pulpit() {
+    local paczki
+    # Kod 1 i „group not found”: Plasmy nie ma (inny pulpit albo menedżer okien).
+    paczki="$(pacman -Qqg plasma 2>/dev/null)" || [ "$?" -eq 1 ]
+    [ -z "$paczki" ] || printf '%s\n' "$paczki" | awk '{ print "pulpit\t" $0 }'
 }
 
 # Wyjście: linie „paczka” – jawne i zależności z pacmana oraz Flatpaki (gdy jest flatpak).

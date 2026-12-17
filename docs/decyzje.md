@@ -77,5 +77,11 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 ## 2026-12-17 — krok 4 (import paczek)
 - **Repo dodatkowe (np. `chaotic-aur`) nie mają pierwszeństwa przed repo Archa** (decyzja użytkownika). Kolejność: repo dystrybucji > core/extra/multilib > repo dodatkowe > AUR = Flatpak. Odrzucone: repo dodatkowe przed `extra`.
 
+## 2026-12-17 — części pulpitu Plasma i import na inny pulpit
+- **Części pulpitu Plasma (grupa paczek `plasma`) nie trafiają do wyboru ani do `programy.tsv`; raport wypisuje je osobno** (decyzja użytkownika). Powód: na nowym systemie z Plasmą już są, a w wyborze były szumem (okno „Ustawienia” tylko z `systemsettings`, `plasma-desktop` w „Narzędziach”). Grupa z pacmana zamiast ręcznej listy nazw. Programy KDE spoza grupy (`kdeconnect`, `kdenlive`) zostają.
+  - *Założenie agenta:* `spectacle` i `plasma-systemmonitor` należą do grupy, więc też wypadają z wyboru, choć `spectacle` był używany; raport pokazuje datę jego użycia.
+  - *Założenie agenta:* zależność z grupy trafia do raportu tylko ze śladami użycia (jak inne zależności), np. `systemsettings`.
+- **Import na starcie rozpoznaje pulpit nowego systemu i poleca, co zrobić; na menedżerze okien pomija Krohnkite, a listę skrótów zapisuje jako ściągę** (decyzja użytkownika, budowa w kroku 7 planu, pkt 18). Powód: użytkownik może przejść z Plasmy na menedżer okien; komunikat „zainstaluj Krohnkite” byłby wtedy mylący. Otwarte: czy eksport ma zapisywać używane części Plasmy (zmiana formatu) – karta przed krokiem 7.
+
 ## 2026-12-17 — izolacja projektu
 - **bats-core 1.14.0 skopiowany do `tests/bats-core/`** (decyzja użytkownika). Powód: izolacja ukrywa katalog domowy, a `bats` był w `~/.local/bin`, więc testy przestały ruszać. Kopia działa w izolacji i w kontenerze, wersja stała (MIT, pobrane z GitHuba, tylko `bin/`, `lib/`, `libexec/`, `LICENSE.md`). Odrzucone: odsłonięcie `~/.local/bin` w ustawieniach (słabsza izolacja, zależność od komputera).

@@ -9,7 +9,7 @@
 #   lista: kategoria w kolejności z raportu (lib/raport.sh), nieznane kategorie dalej
 #     w kolejności wejścia; na końcu „Bez śladów użycia”. Pusta kategoria nie daje listy.
 #   W liście: najpierw używane (ON), potem nieużywane (OFF), każde w kolejności wejścia;
-#     „Bez śladów użycia” wszystkie ON, alfabetycznie. Systemowe pominięte.
+#     „Bez śladów użycia” wszystkie ON, alfabetycznie. Systemowe i części pulpitu Plasma pominięte.
 #   opis: data ostatniego użycia RRRR-MM-DD (strefa z TZ) albo „brak”,
 #     dalej „ [flatpak]” dla Flatpaka i „ · <powód>”, gdy powód różny od „-”.
 wybor_pozycje() {

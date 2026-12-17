@@ -38,17 +38,17 @@ sprawdz_katalog() {
     fi
 }
 
-# programy.tsv: ranking bez paczek systemowych, z kolumną repo (pkt 7 planu).
+# programy.tsv: ranking bez paczek systemowych i części pulpitu Plasma, z kolumną repo (pkt 7 planu).
 zapisz_programy() {
     local ranking="$1" robocze="$2" cel="$3"
-    awk -F '\t' '$1 != "systemowa" && $4 != "flatpak" { print $3 }' "$ranking" >"$robocze/paczki"
+    awk -F '\t' '$1 != "systemowa" && $1 != "pulpit" && $4 != "flatpak" { print $3 }' "$ranking" >"$robocze/paczki"
     pacman -Sl | pacman_repo_paczek "${MIGRACJA_ROOT:-}/etc/pacman.conf" "$robocze/paczki" \
         >"$robocze/repo"
     {
         printf '# status\tkategoria\tid\ttyp\twynik\tkde\tterminal\tostatnie\tpowod\trepo\n'
         awk -F '\t' -v OFS='\t' '
             FNR == NR { repo[$1] = $2; next }
-            $1 != "systemowa" { print $0, (($3 in repo) ? repo[$3] : "-") }
+            $1 != "systemowa" && $1 != "pulpit" { print $0, (($3 in repo) ? repo[$3] : "-") }
         ' "$robocze/repo" "$ranking"
     } >"$cel"
 }

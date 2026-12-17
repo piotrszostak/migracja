@@ -178,6 +178,31 @@ EOF2
     [ -z "$output" ]
 }
 
+@test "ranking: części pulpitu Plasma poza kategoriami, z użyciem, bez wpływu na wynik innych" {
+    run ranking_licz < <(tab <<'EOF2'
+paczka plasma-desktop jawna
+paczka systemsettings zaleznosc
+paczka kwin zaleznosc
+paczka floorp jawna
+pulpit plasma-desktop
+pulpit systemsettings
+pulpit kwin
+desktop plasma-desktop org.kde.plasma.desktop Narzędzia 1
+desktop systemsettings systemsettings.desktop Ustawienia 1
+desktop floorp floorp.desktop Internet 1
+kde systemsettings systemsettings.desktop 122 1787000700
+kde floorp floorp.desktop 50 1787000500
+EOF2
+)
+    [ "$status" -eq 0 ]
+    diff <(printf '%s\n' "$output") <(tab <<'EOF2'
+pulpit - plasma-desktop jawna 0.00 0 0 - -
+pulpit - systemsettings zaleznosc 0.00 122 0 1787000700 -
+uzywany Internet floorp jawna 1.00 50 0 1787000500 -
+EOF2
+)
+}
+
 @test "ranking: tylko ukryte pliki .desktop – kategoria z pierwszego z nich, nie Terminal" {
     run ranking_licz < <(tab <<'EOF2'
 paczka syncthing jawna

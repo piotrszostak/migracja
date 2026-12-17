@@ -79,6 +79,7 @@ Kopia danych z katalogu domowego też jest poza zakresem: robi ją istniejący `
    - Liczone są paczki z repo, spoza repo i Flatpaki. Paczka zainstalowana jako zależność (`pacman -Qd`, np. Dolphin z meta-paczki), która ma ślady użycia, też trafia do rankingu.
    - **Ostatnie użycie:** najnowsze zdarzenie programu z `ResourceEvent` (uruchomienie albo otwarty plik) albo najnowsze `when:` z historii fisha (bash nie ma czasów). Jest zapisywane w eksporcie i pokazywane przy pozycji w raporcie i na liście wyboru.
 2. **Paczki systemowe** są pomijane i wypisane tylko do wglądu: jądra, `*-firmware`, `*-ucode`, bootloadery, sterowniki GPU, `base`/`base-devel`, systemd i paczki dystrybucji (`eos-*`, `endeavouros-*`, `cachyos-*`).
+   - **Części pulpitu Plasma** (zainstalowane paczki z grupy `plasma`, `pacman -Qqg plasma`, np. `plasma-desktop`, `systemsettings`, `spectacle`) też są pomijane: nie ma ich na listach wyboru ani w `programy.tsv`. Raport wypisuje je osobno z datą ostatniego użycia. Zależność z tej grupy trafia tam tylko wtedy, gdy ma ślady użycia. Programy KDE spoza grupy (np. `kdeconnect`, `kdenlive`, `dolphin`) zostają zwykłymi programami.
 3. **Bez śladów użycia** to każda paczka jawna z zerowym używaniem, bez sygnału „na pewno używany” i bez pliku `.desktop` widocznego w menu (brak pliku albo `NoDisplay=true`).
    - Są to usługi, czcionki, wtyczki (np. `kio-extras`, `ffmpegthumbs`), biblioteki, meta-paczki (np. `plasma-meta`) i narzędzia wołane przez skrypty (np. `rsync`, `jq` z `kopia.sh`). Inne przykłady: `pipewire`, `networkmanager`, `bluez`, `cups`.
    - Trafiają na osobną listę „Bez śladów użycia”, domyślnie zaznaczoną.
@@ -174,6 +175,13 @@ Kopia danych z katalogu domowego też jest poza zakresem: robi ją istniejący `
 **Usługi**
 17. Usługi są tylko zapisywane i wyświetlane po imporcie, nigdy włączane. Bez `systemctl` skrypt pomija tę część z komunikatem.
 
+**Pulpit nowego systemu**
+18. **Rozpoznanie na starcie importu** (przed pkt 8): import sprawdza, na jaki pulpit przenosi programy, mówi, co rozpoznał, i poleca, co zrobić:
+    - **Plasma** (zainstalowany `plasma-desktop`): części pulpitu już są; skróty i Krohnkite jak w pkt 15–16.
+    - **Menedżer okien albo inny pulpit** (np. niri, Hyprland, Sway, GNOME): część Krohnkite jest pomijana z jednym zdaniem wyjaśnienia (to dodatek do KWin), bez komunikatu „zainstaluj Krohnkite”. Lista zmienionych skrótów jest wypisana i zapisana do pliku jako ściąga do przeniesienia ręcznie do konfiguracji menedżera okien: klawisz i co robi (program albo akcja), bez instrukcji z Ustawień systemowych KDE i bez oznaczeń „najpierw zainstaluj Krohnkite”.
+    - **Nic nie rozpoznano** (np. świeży system bez pulpitu): komunikat z poleceniem „najpierw zainstaluj pulpit albo menedżer okien, potem uruchom import”, do wyboru „kontynuuj”.
+    - Programy KDE wybrane przy eksporcie (np. Dolphin) instalują się na każdym pulpicie; import ich nie odradza.
+
 ## Techniczne ramy
 - Bash, bez Pythona, bo świeży Arch może go nie mieć. Liczenie wyników, procentów i progów w `awk`. `set -euo pipefail`.
 - Narzędzia: coreutils, awk, curl, pacman, sqlite3 (tylko eksport), whiptail, kreadconfig6/kwriteconfig6, `busctl` (zapasowo `gdbus`) tylko do przeładowania KWin, `fakeroot` (opcjonalnie, tylko `--na-sucho`). Gdy `whiptail` brakuje, `libnewt` doinstalowuje zarówno eksport, jak i import (świeży Arch go nie ma).
@@ -240,7 +248,7 @@ Każdy krok to cienki plaster ze sprawdzeniem i commitem. Najpierw paczki, potem
    - Pobranie obrazów wymaga zgody użytkownika: podaj nazwę, źródło i rozmiar.
    - **Po testach decyzja kartą:** czy tryb `--odpowiedzi` ma być zwykłą, opisaną w README opcją dla użytkownika (powtórzenie importu z tymi samymi wyborami bez klikania), czy zostaje tylko do testów.
 6. **Eksport KDE** (pkt 14, 15): zmienione skróty (zwykłe, `[services]` z dodanymi i odebranymi klawiszami, Krohnkite), wersja i ustawienia Krohnkite, plik z listą skrótów do odhaczania z instrukcją. Testy na atrapie katalogu domowego z przykładami z kroku 1. Na prawdziwym systemie (tylko odczyt) sprawdź, że lista zawiera Alacritty `Meta+Return`, KRunnera z samym `Meta+Space` i skróty Krohnkite, a nie zawiera `rofi`.
-7. **Import KDE** (pkt 15, 16): warunek Krohnkite, ustawienia z porównaniem wersji (`main.xml`), kopia `kwinrc`, przeładowanie KWin, lista skrótów z oznaczeniami „najpierw zainstaluj”. Przypadek „Krohnkite nie zainstalowany” musi dać komunikat i pełną listę skrótów. Testy na atrapie katalogu domowego i atrapie `busctl`; nie przeładowywać prawdziwego KWin bez zgody.
+7. **Import KDE i rozpoznanie pulpitu** (pkt 15, 16, 18): rozpoznanie pulpitu nowego systemu na starcie importu z poleceniem, co zrobić; na menedżerze okien bez części Krohnkite, za to z listą skrótów jako ściągą zapisaną do pliku. Przed budową karta: czy eksport ma zapisywać używane części Plasmy (np. `spectacle`), żeby import na menedżerze okien mógł przypomnieć o zamienniku (zmiana formatu eksportu). Dalej: warunek Krohnkite, ustawienia z porównaniem wersji (`main.xml`), kopia `kwinrc`, przeładowanie KWin, lista skrótów z oznaczeniami „najpierw zainstaluj”. Przypadek „Krohnkite nie zainstalowany” musi dać komunikat i pełną listę skrótów. Testy na atrapie katalogu domowego i atrapie `busctl`; nie przeładowywać prawdziwego KWin bez zgody.
 8. **Usługi do wglądu** (pkt 17), README z instrukcją (także: „przed importem zainstaluj i włącz Krohnkite”), sprawdzenie nazw przycisków z instrukcji skrótów na prawdziwej Plasmie 6 (tylko oglądanie, bez zmian), końcowe `/code-review low`.
 
 ## Czego nie robić

@@ -7,6 +7,7 @@
 # Wejście: linie faktów, pola rozdzielone tabulatorem (kolejność linii bez znaczenia):
 #   paczka    <id> <jawna|zaleznosc|flatpak>    – zainstalowana paczka albo Flatpak
 #   systemowa <id>                               – paczka systemowa (pkt 2 planu)
+#   pulpit    <id>                               – część pulpitu Plasma (grupa plasma)
 #   desktop   <id> <plik.desktop> <kategoria> <widoczny 1|0>
 #   kde       <id> <plik.desktop> <zdarzenia> <ostatnie albo ->
 #   terminal  <id> <różne linie> <ostatnie albo ->   – może się powtarzać (kilka komend)
@@ -16,7 +17,8 @@
 # poniżej progu bez widocznego .desktop
 # ani zależność bez użycia i bez powodu „pewny”.
 # Wyjście: <status> <kategoria> <id> <typ> <wynik> <kde> <terminal> <ostatnie> <powód>
-#   status: uzywany | nieuzywany | bez_sladow | systemowa (dwa ostatnie z kategorią „-”);
+#   status: uzywany | nieuzywany | bez_sladow | systemowa | pulpit (trzy ostatnie z kategorią
+#     „-”; pulpit: jawna albo zależność z użyciem, z liczbami KDE i terminala);
 #   wynik: KDE/maks. KDE + terminal/maks. terminal, dwa miejsca po przecinku;
 #   powód: powody „pewny” połączone „, ” albo „-”.
 # Posortowane po kategorii, malejąco po wyniku, potem po id (LC_ALL=C).
@@ -26,6 +28,7 @@ ranking_licz() {
     awk -F '\t' '
         $1 == "paczka"    { typ[$2] = $3; next }
         $1 == "systemowa" { sys[$2] = 1; next }
+        $1 == "pulpit"    { pulp[$2] = 1; next }
         $1 == "desktop"   { dkat[$2 SUBSEP $3] = $4; dwid[$2 SUBSEP $3] = $5; dlist[$2] = dlist[$2] SUBSEP $3; next }
         $1 == "kde" {
             kde[$2] += $4
@@ -72,6 +75,12 @@ ranking_licz() {
                     if (typ[id] != "zaleznosc") { st[id] = "systemowa"; kat[id] = "-" }
                     continue
                 }
+                if (id in pulp) {
+                    if (typ[id] != "zaleznosc" || k > 0 || t > 0 || (id in powod)) {
+                        st[id] = "pulpit"; kat[id] = "-"
+                    }
+                    continue
+                }
                 if (k == 0 && t == 0 && !(id in powod)) {
                     if (typ[id] == "zaleznosc") continue
                     if (!widoczny(id)) { st[id] = "bez_sladow"; kat[id] = "-"; continue }
@@ -94,7 +103,7 @@ ranking_licz() {
                         st[id] = "bez_sladow"; kat[id] = "-"
                     }
                 }
-                wynik = (st[id] == "systemowa" || st[id] == "bez_sladow") ? 0 : \
+                wynik = (st[id] == "systemowa" || st[id] == "pulpit" || st[id] == "bez_sladow") ? 0 : \
                     (maxk > 0 ? k / maxk : 0) + (maxt > 0 ? t / maxt : 0)
                 printf "%s\t%s\t%s\t%s\t%.2f\t%d\t%d\t%s\t%s\n", st[id], kat[id], id, typ[id], \
                     wynik, k, t, ((id in ost) ? ost[id] : "-"), ((id in powod) ? powod[id] : "-")
