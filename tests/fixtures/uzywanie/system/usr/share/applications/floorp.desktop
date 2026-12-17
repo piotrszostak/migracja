@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Floorp
+Exec=floorp %u
+Categories=Network;WebBrowser;

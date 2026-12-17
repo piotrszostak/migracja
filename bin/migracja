@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Migracja paczek i ustawień KDE między systemami na Archu (plan: docs/plan.md).
+# Na razie tryb eksport liczy używanie programów i zapisuje raport (krok 2 planu).
+set -euo pipefail
+
+LIB="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib" && pwd)"
+# shellcheck source=lib/uzywanie.sh
+source "$LIB/uzywanie.sh"
+# shellcheck source=lib/ranking.sh
+source "$LIB/ranking.sh"
+# shellcheck source=lib/raport.sh
+source "$LIB/raport.sh"
+
+uzycie() {
+    echo "Użycie: migracja eksport KATALOG" >&2
+    exit 2
+}
+
+eksport() {
+    local katalog="$1" robocze
+    mkdir -p "$katalog"
+    robocze="$(mktemp -d "$katalog/.robocze.XXXXXX")"
+    # shellcheck disable=SC2064 # ścieżka ma być wstawiona teraz
+    trap "rm -rf '$robocze'" EXIT
+    echo "Zbieram dane o używaniu programów…" >&2
+    uzywanie_zbierz "$robocze"
+    ranking_licz <"$robocze/fakty" >"$robocze/ranking"
+    raport_tekst "$robocze/ranking" "$robocze/do_wgladu" >"$katalog/raport.txt"
+    cat "$katalog/raport.txt"
+    echo "Raport zapisany: $katalog/raport.txt" >&2
+}
+
+if [ "$(id -u)" -eq 0 ]; then
+    echo "migracja: nie uruchamiaj jako root; sudo zostanie użyte tylko tam, gdzie trzeba." >&2
+    exit 1
+fi
+
+[ "$#" -ge 1 ] || uzycie
+case "$1" in
+    eksport) [ "$#" -eq 2 ] || uzycie; eksport "$2" ;;
+    *) uzycie ;;
+esac

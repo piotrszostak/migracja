@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Gwenview
+Exec=gwenview %U
+Categories=Qt;KDE;Graphics;Viewer;

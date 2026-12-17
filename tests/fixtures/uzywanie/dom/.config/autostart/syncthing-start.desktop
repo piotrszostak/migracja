@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Start Syncthing
+Exec=syncthing serve
+Categories=Network;FileTransfer;
+NoDisplay=true

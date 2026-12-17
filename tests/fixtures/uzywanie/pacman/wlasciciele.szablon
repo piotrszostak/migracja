@@ -1,0 +1,8 @@
+@ROOT@/usr/share/applications/floorp.desktop	floorp 1-1
+@ROOT@/usr/share/applications/org.kde.dolphin.desktop	dolphin 1-1
+@ROOT@/usr/share/applications/org.kde.gwenview.desktop	gwenview 1-1
+@ROOT@/usr/share/applications/Alacritty.desktop	alacritty 1-1
+@ROOT@/usr/share/applications/syncthing-start.desktop	syncthing 1-1
+@ROOT@/usr/share/applications/org.kde.kcalc.desktop	kcalc 1-1
+@BIN@/git	git 1-1
+@BIN@/htop	htop 1-1

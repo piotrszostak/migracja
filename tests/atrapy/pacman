@@ -3,6 +3,7 @@
 # Katalog z przygotowanymi danymi: $ATRAPA_PACMAN_KATALOG
 #   Sl          – wyjście dla `pacman -Sl` (bez dalszych argumentów)
 #   wlasciciele – linie `<ścieżka>\t<paczka> <wersja>` dla `pacman -Qo [--] ŚCIEŻKA...`
+#   Qqe, Qqd    – wyjście dla `pacman -Qqe` (jawne) i `pacman -Qqd` (zależności)
 #   wywolania   – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
 # Każda inna operacja: komunikat „atrapa pacman: odmawiam” i kod 1.
 set -euo pipefail
@@ -37,6 +38,10 @@ case "${1:-}" in
     -Sl)
         [ "$#" -eq 1 ] || odmow "$*"
         cat "$katalog/Sl"
+        ;;
+    -Qqe | -Qqd)
+        [ "$#" -eq 1 ] || odmow "$*"
+        cat "$katalog/${1#-}"
         ;;
     -Qo)
         shift

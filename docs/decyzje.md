@@ -57,3 +57,10 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 - *Założenie agenta:* klawisze w jednym polu rozdziela znak `\x1f`, a nie `|`. Powód: w prawdziwym pliku skrótów jest klawisz `Meta+|`, więc `|` dawałby niejednoznaczny podział.
 - *Założenie agenta:* „repo dystrybucji” rozpoznawane po nazwie (`endeavouros`, `cachyos`, `cachyos-*`); inne repo spoza core/extra/multilib to „dodatkowe” (pkt 11). Pkt 8 planu mówi szerzej („każde repo poza core/extra/multilib”) – kolejność źródeł dla repo dodatkowych do rozstrzygnięcia w kroku 4.
 - *Założenie agenta:* historia terminala dzielona po spacjach, bez obsługi cudzysłowów; ścieżki z tabulatorem lub nową linią nieobsługiwane.
+
+## 2026-12-17 — krok 2 (ranking i raport)
+- *Założenie agenta:* kategoria paczki bez używanego i bez widocznego `.desktop`, ale z ukrytym (np. tylko `NoDisplay=true`), pochodzi z pierwszego ukrytego pliku, a nie „Terminal”.
+- *Założenie agenta:* wpis autostartu, którego nazwy nie ma wśród plików `.desktop` paczek (np. własny `syncthing.desktop`), przypisywany jest do paczki po pierwszym słowie `Exec=`. Powód: Syncthing na tym systemie nie ma systemowego pliku `.desktop` o tej nazwie.
+- *Założenie agenta:* zależności systemowe (np. `linux-firmware`) nie trafiają do listy „paczki systemowe”, tylko jawne.
+- *Założenie agenta:* polecenia wbudowane basha (`cd`) i ścieżki z historii (`./skrypt`, katalogi w fish) nie trafiają do „komend bez programu”.
+- *Założenie agenta:* układ raportu: kategorie w kolejności z pkt 5 planu, potem Inne i Terminal; w linii wynik, liczby KDE/terminal, data i powód „na pewno”. Lista „bez śladów” i systemowe po przecinku, łamane do 78 znaków.

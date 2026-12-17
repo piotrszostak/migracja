@@ -1,0 +1,5 @@
+[services][Alacritty.desktop]
+_launch=Meta+Return
+
+[services][rofi.desktop]
+_launch=Meta+R
