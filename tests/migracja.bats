@@ -194,7 +194,7 @@ przygotuj_nowy_system() {
     przygotuj_nowy_system
     run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Do zainstalowania (8):"* ]]
+    [[ "$output" == *"Do zainstalowania (10):"* ]]
     [[ "$output" == *"[extra]            obsidian"* ]]
     run ! grep -q -- '^-S ' "$ATRAPA_PACMAN_KATALOG/wywolania"
 }
@@ -233,5 +233,5 @@ przygotuj_nowy_system() {
     [ "$status" -eq 0 ]
     [[ "$stderr" == *"systemow"* ]]
     grep -qx -- '-Sl' "$ATRAPA_PACMAN_KATALOG/wywolania"
-    [[ "$output" == *"Do zainstalowania (8):"* ]]
+    [[ "$output" == *"Do zainstalowania (10):"* ]]
 }

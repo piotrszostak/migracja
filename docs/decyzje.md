@@ -81,6 +81,8 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 - *Założenie agenta:* id z `wybor.txt` nieobecne w `programy.tsv` trafia do „brak źródła” z uwagą, zamiast przerywać import.
 - *Założenie agenta:* bez komendy `flatpak` żaden Flatpak nie jest uznany za zainstalowany.
 - *Założenie agenta:* świeża baza w `--na-sucho` przez `fakeroot -- pacman -Sy --disable-sandbox` (bez tej opcji pacman 7.1 pada na `failed to chown temporary download directory`, sprawdzone na tym systemie). Baza lokalna zawsze z `/var/lib/pacman/local` (bez czytania `DBPath`). Nieudane odświeżenie (np. brak sieci) = ostrzeżenie i systemowa baza, jak przy braku `fakeroot`.
+- *Założenie agenta:* zamiennik szukany tylko dla programów, które wyszły z AUR albo Flatpaka (nie dla „brak repo” ani pliku). Gdy odpowiednik już jest zainstalowany albo wybrany, oryginał i tak jest „zamieniony”, bez drugiego wiersza. Do czasu checkboxów (kolejny plaster) `--na-sucho` pokazuje zamiennik jako wybrany, a oryginał w sekcji „Zamienniki”.
+- *Założenie agenta:* ostrzeżenie o danych Flatpaka w próbie pokazywane przy każdej zamianie Flatpaka na paczkę; sprawdzenie, czy `~/.var/app/<id>` istnieje na nowym systemie, dojdzie z listą końcową po instalacji.
 - *Założenie agenta:* `import` bez `--na-sucho` na razie odmawia (instalowanie powstaje w kolejnych plastrach kroku 4).
 
 ## 2026-12-17 — części pulpitu Plasma i import na inny pulpit

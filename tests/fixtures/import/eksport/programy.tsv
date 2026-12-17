@@ -13,3 +13,6 @@ uzywany	Narzędzia	usunieta	jawna	0.05	3	0	1797431409	-	extra
 uzywany	Grafika	org.gimp.GIMP	flatpak	0.05	3	0	1797431409	-	-
 uzywany	Internet	com.brave.Browser	flatpak	0.05	3	0	1797431409	-	-
 nieuzywany	Gry	xonotic	jawna	0.00	0	0	-	-	extra
+uzywany	Internet	floorp-bin	jawna	0.10	108	0	1797431409	-	-
+uzywany	Internet	firefox-bin	jawna	0.01	1	0	1797431409	-	-
+uzywany	System	com.usebottles.bottles	flatpak	0.01	1	0	1797431409	-	-

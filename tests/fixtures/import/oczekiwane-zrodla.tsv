@@ -12,3 +12,8 @@ usunieta	AUR	instaluj	-
 org.gimp.GIMP	-	juz_jest	-
 com.brave.Browser	flatpak	instaluj	flathub/user
 nieznana	-	brak_zrodla	brak w programy.tsv
+floorp-bin	AUR	zamieniony	floorp
+floorp	extra	instaluj	zamiennik za floorp-bin
+firefox-bin	AUR	zamieniony	firefox
+com.usebottles.bottles	flatpak	zamieniony	bottles
+bottles	extra	instaluj	zamiennik za com.usebottles.bottles

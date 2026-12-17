@@ -13,3 +13,6 @@ usunieta
 org.gimp.GIMP
 com.brave.Browser
 nieznana
+floorp-bin
+firefox-bin
+com.usebottles.bottles

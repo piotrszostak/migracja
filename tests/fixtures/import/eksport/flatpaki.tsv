@@ -1,3 +1,4 @@
 # id	instalacja	zrodlo
 org.gimp.GIMP	system	flathub
 com.brave.Browser	user	flathub
+com.usebottles.bottles	user	flathub

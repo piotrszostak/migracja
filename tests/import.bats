@@ -8,6 +8,8 @@ load helper
 
 setup() {
     przygotuj_atrapy
+    # Raport łamie linie po znakach, nie bajtach (pułapka z CLAUDE.md).
+    export LC_ALL=C.UTF-8
     wczytaj_lib pacman zrodla import
     local nowy="$PRZYKLADY/import/nowy"
     EKSPORT="$BATS_TEST_TMPDIR/eksport"
@@ -54,7 +56,7 @@ setup() {
     run --separate-stderr import_zrodla "$EKSPORT"
     [ "$status" -eq 0 ]
     [ "$(wc -l <"$ATRAPA_CURL_KATALOG/wywolania")" -eq 1 ]
-    grep -qx 'https://aur.archlinux.org/rpc/v5/info?arg\[\]=moja&arg\[\]=zaginiona&arg\[\]=aurowa&arg\[\]=usunieta' \
+    grep -qx 'https://aur.archlinux.org/rpc/v5/info?arg\[\]=moja&arg\[\]=zaginiona&arg\[\]=aurowa&arg\[\]=usunieta&arg\[\]=floorp-bin&arg\[\]=firefox-bin' \
         "$ATRAPA_CURL_KATALOG/wywolania"
 }
 
@@ -102,7 +104,7 @@ setup() {
     run import_raport "$EKSPORT" <"$BATS_TEST_TMPDIR/zrodla"
     [ "$status" -eq 0 ]
     diff - <(printf '%s\n' "$output") <<'KONIEC'
-Do zainstalowania (8):
+Do zainstalowania (10):
   [extra]            obsidian
   [chaotic-aur]      brave-bin
   [cachyos-extra-v3] btop
@@ -111,6 +113,15 @@ Do zainstalowania (8):
   [AUR]              aurowa
   [AUR]              usunieta
   [flatpak]          com.brave.Browser (flathub/user)
+  [extra]            floorp (zamiennik za floorp-bin)
+  [extra]            bottles (zamiennik za com.usebottles.bottles)
+
+Zamienniki (3) – zamiast wersji z AUR albo Flatpaka paczka z repozytorium:
+  floorp-bin [AUR] → floorp [extra]
+  firefox-bin [AUR] → firefox (już jest)
+  com.usebottles.bottles [flatpak] → bottles [extra]
+    uwaga: dane z ~/.var/app/com.usebottles.bottles nie przejdą same; paczka
+    trzyma je w ~/.config albo ~/.local/share
 
 Już są (2):
   firefox, org.gimp.GIMP
