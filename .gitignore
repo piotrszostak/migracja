@@ -5,3 +5,7 @@
 # wyniki próbnych eksportów
 /eksport*/
 HANDOVER.md
+# Wyniki /post-mortem (zawierają Twoje prompty)
+.post-mortem/
+# Raport /sprawdz-izolacje (czyta go sesja centrali)
+.izolacja-wynik.md

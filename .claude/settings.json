@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+  "permissions": {
+    "blockReadsOutsideWorkingDirectories": true,
+    "blockWritesOutsideWorkingDirectories": true,
+    "disableBypassPermissionsMode": "disable",
+    "deny": [
+      "mcp__terminal__*",
+      "mcp__claude-in-chrome__*",
+      "mcp__computer-use__*",
+      "mcp__remote-devices__*",
+      "mcp__ccd_directory__change_directory",
+      "mcp__ccd_directory__request_directory",
+      "Read(~/.claude.json)",
+      "Read(~/.claude/.claude.json)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.claude/backups/**)",
+      "Read(~/.claude/sessions/**)",
+      "Read(~/.claude/session-env/**)",
+      "Read(~/.claude/shell-snapshots/**)",
+      "Read(~/.claude/file-history/**)",
+      "Read(~/.claude/ssh/**)",
+      "Read(~/.claude/daemon/**)",
+      "Read(~/.claude/bridge-spawn/**)",
+      "Read(~/.claude/child-logs/**)",
+      "Read(~/.claude/seed-admin/**)",
+      "Read(~/.claude/spares/**)"
+    ],
+    "ask": [
+      "SendMessage",
+      "mcp__ccd_session__start_session",
+      "mcp__ccd_session__hand_off_to_session",
+      "mcp__ccd_session__move_to_cloud",
+      "mcp__ccd_session_mgmt__*",
+      "mcp__scheduled-tasks__*",
+      "Edit(/zbuduj)",
+      "Edit(/narzedzia/**)",
+      "Edit(/.githooks/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/.claude/hooks/**)"
+    ],
+    "allow": [
+      "mcp__Claude_Browser__find",
+      "mcp__Claude_Browser__read_console_messages",
+      "mcp__Claude_Browser__tabs_context",
+      "mcp__Claude_Browser__preview_logs",
+      "mcp__claude-artifacts__get_artifact",
+      "mcp__claude-artifacts__read_artifact"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": false,
+    "excludedCommands": [
+      "git merge *",
+      "git worktree remove *",
+      "git worktree prune",
+      "git config --remove-section *",
+      "adb *"
+    ],
+    "credentials": {
+      "envVars": [
+        { "name": "CLAUDE_CODE_MESSAGING_TOKEN", "mode": "deny" },
+        { "name": "XAUTHORITY", "mode": "deny" },
+        { "name": "ICEAUTHORITY", "mode": "deny" },
+        { "name": "SSH_AUTH_SOCK", "mode": "deny" },
+        { "name": "GITHUB_TOKEN", "mode": "deny" },
+        { "name": "GH_TOKEN", "mode": "deny" },
+        { "name": "ANTHROPIC_API_KEY", "mode": "deny" },
+        { "name": "NPM_TOKEN", "mode": "deny" },
+        { "name": "AWS_ACCESS_KEY_ID", "mode": "deny" },
+        { "name": "AWS_SECRET_ACCESS_KEY", "mode": "deny" },
+        { "name": "AWS_SESSION_TOKEN", "mode": "deny" }
+      ]
+    },
+    "filesystem": {
+      "denyWrite": ["./zbuduj", "./narzedzia", "./.githooks"],
+      "denyRead": ["~/", "/mnt", "/media", "/run/media", "/run/user", "/tmp/.X11-unix"],
+      "allowRead": [".", "~/.claude/skills", "~/.claude/projects"]
+    },
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "crates.io",
+        "index.crates.io",
+        "static.crates.io",
+        "github.com",
+        "api.github.com",
+        "codeload.github.com",
+        "*.githubusercontent.com"
+      ]
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/blokada-gita.js"
+          }
+        ]
+      }
+    ]
+  }
+}
