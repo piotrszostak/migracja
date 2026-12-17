@@ -16,3 +16,4 @@
 - `bin/migracja` pisze komunikaty postępu na stderr: w testach `run --separate-stderr`, inaczej trafią do `$output`.
 - Test `bin/migracja eksport` bez `--odpowiedzi` wymaga `ATRAPA_WHIPTAIL_KATALOG` (atrapa whiptail bez niego odmawia). Test „brak komendy” (whiptail, flatpak) nie może liczyć na PATH: prawdziwe są w `/usr/bin`; okrój PATH albo nadpisz nazwę komendy (np. `ZRODLA_FLATPAK`).
 - `pacman -Qqm` kończy się kodem 1, gdy nie ma paczek spoza repo, a `grep` – gdy nic nie pasuje: przy `set -e` dopuszczaj kod 1 (`|| [ "$?" -eq 1 ]`), nie `|| true`.
+- W izolacji `git status` pokazuje jako nowe `.bashrc`, `.gitconfig`, `.mcp.json`, `zbuduj`, `narzedzia`, `.claude/agents` itp.: to zaślepki sandboxa (urządzenie `1,3`, czyli `/dev/null`), nie pliki projektu. Nie dodawaj ich do commitów; `git add` tylko po nazwach.
