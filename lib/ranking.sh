@@ -11,7 +11,9 @@
 #   kde       <id> <plik.desktop> <zdarzenia> <ostatnie albo ->
 #   terminal  <id> <różne linie> <ostatnie albo ->   – może się powtarzać (kilka komend)
 #   pewny     <id> <powód>                       – autostart albo przypisany skrót
-# Fakty o id bez linii „paczka” są pomijane. Do wyniku nie trafia zależność systemowa
+# Fakty o id bez linii „paczka” są pomijane. Jawna paczka bez widocznego .desktop poniżej
+# progu używania to „bez_sladow”. Do wyniku nie trafia zależność systemowa, zależność
+# poniżej progu bez widocznego .desktop
 # ani zależność bez użycia i bez powodu „pewny”.
 # Wyjście: <status> <kategoria> <id> <typ> <wynik> <kde> <terminal> <ostatnie> <powód>
 #   status: uzywany | nieuzywany | bez_sladow | systemowa (dwa ostatnie z kategorią „-”);
@@ -85,6 +87,12 @@ ranking_licz() {
                 if (st[id] == "?") {
                     malo_kde = (k <= 1 || k < 0.05 * lider[kat[id]])
                     st[id] = (malo_kde && t < 2 && !(id in powod)) ? "nieuzywany" : "uzywany"
+                    # Poniżej progu bez widocznego programu w menu: jak brak śladów
+                    # (zależność wypada, jawna paczka idzie na listę „bez śladów”).
+                    if (st[id] == "nieuzywany" && !widoczny(id)) {
+                        if (typ[id] == "zaleznosc") continue
+                        st[id] = "bez_sladow"; kat[id] = "-"
+                    }
                 }
                 wynik = (st[id] == "systemowa" || st[id] == "bez_sladow") ? 0 : \
                     (maxk > 0 ? k / maxk : 0) + (maxt > 0 ? t / maxt : 0)

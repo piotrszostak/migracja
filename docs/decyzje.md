@@ -64,3 +64,5 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 - *Założenie agenta:* zależności systemowe (np. `linux-firmware`) nie trafiają do listy „paczki systemowe”, tylko jawne.
 - *Założenie agenta:* polecenia wbudowane basha (`cd`) i ścieżki z historii (`./skrypt`, katalogi w fish) nie trafiają do „komend bez programu”.
 - *Założenie agenta:* układ raportu: kategorie w kolejności z pkt 5 planu, potem Inne i Terminal; w linii wynik, liczby KDE/terminal, data i powód „na pewno”. Lista „bez śladów” i systemowe po przecinku, łamane do 78 znaków.
+- **Paczka bez widocznego `.desktop` poniżej progu używania trafia na listę „bez śladów użycia” (zaznaczoną), a nie do nieużywanych** (decyzja użytkownika, 2026-12-17). Powód: inaczej narzędzie z jedną linią w historii (`rsync`, `networkmanager`) wypadało gorzej niż takie bez żadnego śladu. „Nieużywane” to odtąd tylko programy okienkowe. Odrzucone: zostawić narzędzia z jedną linią jako nieużywane.
+  - *Założenie agenta:* zależność poniżej progu bez widocznego `.desktop` wypada z wyniku tak jak zależność bez użycia.

@@ -46,11 +46,9 @@ Używane (1):
 == Terminal ==
 Używane (1):
    1. git                        wynik 1.00  KDE 0     terminal 2     ostatnio 2026-08-17
-Nieużywane (1):
-   -  htop                       KDE 0     terminal 1     ostatnio brak
 
-== Bez śladów użycia (2, domyślnie zaznaczone) ==
-kcalc, pipewire
+== Bez śladów użycia (3, domyślnie zaznaczone) ==
+htop, kcalc, pipewire
 
 == Paczki systemowe, pominięte (1) ==
 linux

@@ -57,6 +57,7 @@ EOF
     run ranking_licz < <(fakty_przyklad)
     [ "$status" -eq 0 ]
     oczekiwane="$(tab <<'EOF'
+bez_sladow - htop jawna 0.00 0 1 1787000000 -
 systemowa - linux jawna 0.00 0 0 - -
 bez_sladow - pipewire jawna 0.00 0 0 - -
 uzywany Grafika gwenview jawna 0.40 20 0 1787000400 -
@@ -68,7 +69,6 @@ nieuzywany Narzędzia kcalc jawna 0.00 0 0 - -
 uzywany System dolphin zaleznosc 0.20 10 0 1787000300 -
 uzywany System alacritty jawna 0.00 0 0 - skrót_SP_Meta+Return
 uzywany Terminal git jawna 1.00 0 50 1787000900 -
-nieuzywany Terminal htop jawna 0.02 0 1 1787000000 -
 EOF
 )"
     diff <(printf '%s\n' "$output") <(printf '%s\n' "$oczekiwane")
@@ -187,4 +187,18 @@ pewny syncthing autostart
 EOF2
 )
     [ "$output" = "$(tab <<<'uzywany Internet syncthing jawna 0.00 0 0 - autostart')" ]
+}
+
+@test "ranking: paczka bez widocznego .desktop poniżej progu jest bez śladów użycia, zależność wypada" {
+    run ranking_licz < <(tab <<'EOF2'
+paczka rsync jawna
+paczka ncurses zaleznosc
+paczka lider jawna
+desktop lider a.desktop Terminal 1
+terminal rsync 1 1787000000
+terminal ncurses 1 1787000000
+terminal lider 9 1787000000
+EOF2
+)
+    [ "$(printf '%s\n' "$output" | cut -f1,3)" = "$(printf 'bez_sladow\trsync\nuzywany\tlider')" ]
 }
