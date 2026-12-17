@@ -1,0 +1,3 @@
+flathub	https://dl.flathub.org/repo/	system
+mojrepo	https://example.org/repo/	user,no-gpg-verify
+flathub-beta	https://dl.flathub.org/beta-repo/	system,disabled

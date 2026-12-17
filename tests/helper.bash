@@ -43,6 +43,8 @@ przygotuj_przyklad_uzywania() {
     export ATRAPA_PACMAN_KATALOG="$BATS_TEST_TMPDIR/pacman" ATRAPA_FLATPAK_KATALOG="$BATS_TEST_TMPDIR/flatpak"
     cp -R "$przyklad/pacman" "$ATRAPA_PACMAN_KATALOG"
     cp -R "$przyklad/flatpak" "$ATRAPA_FLATPAK_KATALOG"
+    export ATRAPA_CURL_KATALOG="$BATS_TEST_TMPDIR/curl"
+    cp -R "$przyklad/curl" "$ATRAPA_CURL_KATALOG"
     sed "s|@ROOT@|$MIGRACJA_ROOT|; s|@BIN@|$BIN|" "$przyklad/pacman/wlasciciele.szablon" \
         >"$ATRAPA_PACMAN_KATALOG/wlasciciele"
 }

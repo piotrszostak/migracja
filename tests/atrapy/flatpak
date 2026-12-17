@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Atrapa flatpaka do testów. Nigdy nie woła prawdziwego flatpaka.
 # Katalog z przygotowanymi danymi: $ATRAPA_FLATPAK_KATALOG
-#   lista       – wyjście dla `flatpak list --app --columns=application`
-#   wywolania   – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
+#   lista        – wyjście dla `flatpak list --app --columns=application`
+#   aplikacje    – wyjście dla `flatpak list --app --columns=application,installation,origin`
+#   lista-surowa – wyjście dla `flatpak list --columns=application,version,branch,installation,origin`
+#   zdalne       – wyjście dla `flatpak remotes --columns=name,url,options`
+#   wywolania    – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
+# Brak pliku z danymi (poza `lista`) = puste wyjście, jak flatpak bez aplikacji.
 # Każda inna operacja: komunikat „atrapa flatpak: odmawiam” i kod 1.
 set -euo pipefail
 
@@ -11,11 +15,18 @@ odmow() {
     exit 1
 }
 
+wypisz_jesli_jest() {
+    [ ! -f "$katalog/$1" ] || cat "$katalog/$1"
+}
+
 katalog="${ATRAPA_FLATPAK_KATALOG:-}"
 [ -n "$katalog" ] && [ -d "$katalog" ] || odmow "brak katalogu ATRAPA_FLATPAK_KATALOG ($*)"
 printf '%s\n' "$*" >>"$katalog/wywolania"
 
 case "$*" in
     "list --app --columns=application") cat "$katalog/lista" ;;
+    "list --app --columns=application,installation,origin") wypisz_jesli_jest aplikacje ;;
+    "list --columns=application,version,branch,installation,origin") wypisz_jesli_jest lista-surowa ;;
+    "remotes --columns=name,url,options") wypisz_jesli_jest zdalne ;;
     *) odmow "$*" ;;
 esac

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Migracja paczek i ustawień KDE między systemami na Archu (plan: docs/plan.md).
-# Na razie tryb eksport liczy używanie programów i zapisuje raport (krok 2 planu).
+# Tryb eksport: używanie programów, raport, wybór w whiptail i zapis katalogu eksportu
+# (format: README.md).
 set -euo pipefail
 
 LIB="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib" && pwd)"
@@ -10,14 +11,65 @@ source "$LIB/uzywanie.sh"
 source "$LIB/ranking.sh"
 # shellcheck source=lib/raport.sh
 source "$LIB/raport.sh"
+# shellcheck source=lib/wybor.sh
+source "$LIB/wybor.sh"
+# shellcheck source=lib/zrodla.sh
+source "$LIB/zrodla.sh"
+
+WERSJA_FORMATU=1
 
 uzycie() {
-    echo "Użycie: migracja eksport KATALOG" >&2
+    echo "Użycie: migracja eksport [--odpowiedzi PLIK] KATALOG" >&2
     exit 2
 }
 
+# Katalog docelowy: nowy, pusty albo z wcześniejszym eksportem (ma `wersja` albo `raport.txt`,
+# gdy poprzedni zapis się nie udał).
+sprawdz_katalog() {
+    local katalog="$1"
+    [ -e "$katalog" ] || return 0
+    if [ ! -d "$katalog" ]; then
+        echo "migracja: $katalog nie jest katalogiem." >&2
+        exit 1
+    fi
+    if [ -n "$(ls -A "$katalog")" ] && [ ! -f "$katalog/wersja" ] && [ ! -f "$katalog/raport.txt" ]; then
+        echo "migracja: $katalog nie jest pusty i nie zawiera wcześniejszego eksportu; podaj inny katalog." >&2
+        exit 1
+    fi
+}
+
+# programy.tsv: ranking bez paczek systemowych, z kolumną repo (pkt 7 planu).
+zapisz_programy() {
+    local ranking="$1" robocze="$2" cel="$3"
+    awk -F '\t' '$1 != "systemowa" && $4 != "flatpak" { print $3 }' "$ranking" >"$robocze/paczki"
+    pacman -Sl | pacman_repo_paczek "${MIGRACJA_ROOT:-}/etc/pacman.conf" "$robocze/paczki" \
+        >"$robocze/repo"
+    {
+        printf '# status\tkategoria\tid\ttyp\twynik\tkde\tterminal\tostatnie\tpowod\trepo\n'
+        awk -F '\t' -v OFS='\t' '
+            FNR == NR { repo[$1] = $2; next }
+            $1 != "systemowa" { print $0, (($3 in repo) ? repo[$3] : "-") }
+        ' "$robocze/repo" "$ranking"
+    } >"$cel"
+}
+
 eksport() {
-    local katalog="$1" robocze
+    local katalog="" odpowiedzi="" robocze
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --odpowiedzi) [ "$#" -ge 2 ] || uzycie; odpowiedzi="$2"; shift 2 ;;
+            -*) uzycie ;;
+            *) [ -z "$katalog" ] || uzycie; katalog="$1"; shift ;;
+        esac
+    done
+    [ -n "$katalog" ] || uzycie
+    if [ -n "$odpowiedzi" ] && [ ! -f "$odpowiedzi" ]; then
+        echo "migracja: brak pliku odpowiedzi $odpowiedzi" >&2
+        exit 1
+    fi
+    sprawdz_katalog "$katalog"
+    [ -n "$odpowiedzi" ] || wybor_wymagaj_whiptail
+
     mkdir -p "$katalog"
     robocze="$(mktemp -d "$katalog/.robocze.XXXXXX")"
     # shellcheck disable=SC2064 # ścieżka ma być wstawiona teraz
@@ -28,6 +80,46 @@ eksport() {
     raport_tekst "$robocze/ranking" "$robocze/do_wgladu" >"$katalog/raport.txt"
     cat "$katalog/raport.txt"
     echo "Raport zapisany: $katalog/raport.txt" >&2
+
+    wybor_pozycje <"$robocze/ranking" >"$robocze/pozycje"
+    if [ -n "$odpowiedzi" ]; then
+        wybor_z_odpowiedzi "$robocze/pozycje" "$odpowiedzi" >"$robocze/wybor"
+    elif ! wybor_whiptail "$robocze/pozycje" >"$robocze/wybor"; then
+        echo "Eksport przerwany: wybór nie został zapisany." >&2
+        exit 1
+    fi
+
+    echo "Zapisuję katalog eksportu…" >&2
+    # Bez pliku wersja katalog nie udaje gotowego eksportu, gdy zapis się nie uda.
+    rm -rf "$katalog/wersja" "$katalog/paczki" "$katalog/surowe"
+    {
+        echo "# Wybrane programy (id), jedno w linii. Ten sam format przyjmuje --odpowiedzi."
+        cat "$robocze/wybor"
+    } >"$katalog/wybor.txt"
+    zapisz_programy "$robocze/ranking" "$robocze" "$katalog/programy.tsv"
+    {
+        printf '# id\tinstalacja\tzrodlo\n'
+        zrodla_flatpaki
+    } >"$katalog/flatpaki.tsv"
+    {
+        printf '# nazwa\tadres\tinstalacja\n'
+        zrodla_flatpak_zdalne
+    } >"$katalog/zrodla-flatpak.tsv"
+    {
+        printf '# repo\tadres\n'
+        pacman_repozytoria_dodatkowe
+    } >"$katalog/repozytoria-dodatkowe.tsv"
+    # pacman -Qqm kończy się kodem 1, gdy nie ma żadnej paczki spoza repo; grep – gdy nic nie wybrano.
+    pacman -Qqm >"$robocze/spoza" || [ "$?" -eq 1 ]
+    grep -Fxf "$robocze/spoza" "$robocze/wybor" >"$robocze/wybrane_spoza" || [ "$?" -eq 1 ]
+    {
+        printf '# nazwa\twersja\tstatus\tplik\tbajty\n'
+        zrodla_spoza_repo "$katalog/paczki" <"$robocze/wybrane_spoza"
+    } >"$katalog/spoza-repo.tsv"
+    mkdir -p "$katalog/surowe"
+    zrodla_surowe "$katalog/surowe"
+    echo "$WERSJA_FORMATU" >"$katalog/wersja"
+    echo "Eksport zapisany: $katalog. Wybrane programy: $(grep -vc "^#" "$katalog/wybor.txt")." >&2
 }
 
 if [ "$(id -u)" -eq 0 ]; then
@@ -37,6 +129,6 @@ fi
 
 [ "$#" -ge 1 ] || uzycie
 case "$1" in
-    eksport) [ "$#" -eq 2 ] || uzycie; eksport "$2" ;;
+    eksport) shift; eksport "$@" ;;
     *) uzycie ;;
 esac

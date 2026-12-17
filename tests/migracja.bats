@@ -10,17 +10,19 @@ setup() {
     przygotuj_przyklad_uzywania
     export TZ=UTC LC_ALL=C.UTF-8
     EKSPORT="$BATS_TEST_TMPDIR/eksport"
+    ODPOWIEDZI="$BATS_TEST_TMPDIR/odpowiedzi"
+    printf '# wybór do testów\nfloorp\ngwenview\n  htop  \ncom.brave.Browser\n' >"$ODPOWIEDZI"
 }
 
 @test "eksport: raport w terminalu i ten sam w pliku raport.txt" {
-    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport "$EKSPORT"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
     [ "$status" -eq 0 ]
     [ -f "$EKSPORT/raport.txt" ]
     diff <(printf '%s\n' "$output") "$EKSPORT/raport.txt"
 }
 
 @test "eksport: ranking na przykładzie – używane, nieużywane, bez śladów, systemowe" {
-    run "$KATALOG_PROJEKTU/bin/migracja" eksport "$EKSPORT"
+    run "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
     [ "$status" -eq 0 ]
     diff - "$EKSPORT/raport.txt" <<'EOF2'
 RAPORT UŻYWANIA PROGRAMÓW
@@ -72,8 +74,100 @@ EOF2
     # shellcheck disable=SC2016 # treść skryptu, $1 i $@ mają się nie rozwijać
     printf '#!/bin/sh\n[ "$1" = -u ] && echo 0 || exec /usr/bin/id "$@"\n' >"$BATS_TEST_TMPDIR/udawany-root/id"
     chmod +x "$BATS_TEST_TMPDIR/udawany-root/id"
-    PATH="$BATS_TEST_TMPDIR/udawany-root:$PATH" run "$KATALOG_PROJEKTU/bin/migracja" eksport "$EKSPORT"
+    PATH="$BATS_TEST_TMPDIR/udawany-root:$PATH" run "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"root"* ]]
     [ ! -e "$EKSPORT" ]
+}
+
+@test "eksport: katalog eksportu w formacie z README" {
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$EKSPORT/wersja")" = 1 ]
+    diff - <(grep -v '^#' "$EKSPORT/wybor.txt") <<'EOF2'
+floorp
+com.brave.Browser
+gwenview
+htop
+EOF2
+    # Repo w kolejności z pacman.conf; Flatpak i paczka spoza repo bez repo; bez systemowych.
+    grep -qP '^uzywany\tInternet\tfloorp\tjawna\t.*\textra,chaotic-aur$' "$EKSPORT/programy.tsv"
+    grep -qP '^bez_sladow\t-\thtop\tjawna\t.*\t-$' "$EKSPORT/programy.tsv"
+    grep -qP '\tcom\.brave\.Browser\tflatpak\t.*\t-$' "$EKSPORT/programy.tsv"
+    run ! grep -qP '\tlinux\t' "$EKSPORT/programy.tsv"
+    [ "$(head -1 "$EKSPORT/programy.tsv")" = "$(printf '# status\tkategoria\tid\ttyp\twynik\tkde\tterminal\tostatnie\tpowod\trepo')" ]
+    grep -qxP 'com\.brave\.Browser\tsystem\tflathub' "$EKSPORT/flatpaki.tsv"
+    grep -qxP 'flathub\thttps://dl\.flathub\.org/repo/\tsystem' "$EKSPORT/zrodla-flatpak.tsv"
+    # shellcheck disable=SC2016 # $repo i $arch to dosłowny tekst z pacman.conf
+    grep -qxP 'chaotic-aur\thttps://cdn-mirror\.chaotic\.cx/\$repo/\$arch' "$EKSPORT/repozytoria-dodatkowe.tsv"
+    # htop: spoza repo, wybrany, nie ma go w AUR → plik z pamięci podręcznej (bez .sig).
+    grep -qxP 'htop\t1-1\tbrak_zrodla\thtop-1-1-x86_64\.pkg\.tar\.zst\t7' "$EKSPORT/spoza-repo.tsv"
+    [ "$(ls "$EKSPORT/paczki")" = htop-1-1-x86_64.pkg.tar.zst ]
+    for plik in pacman-Q.txt pacman-Qqe.txt pacman-Qqm.txt flatpak-list.txt; do
+        [ -s "$EKSPORT/surowe/$plik" ]
+    done
+    run ! compgen -G "$EKSPORT/.robocze.*"
+}
+
+@test "eksport: wybór w okienkach whiptail, jedno okno na listę" {
+    export ATRAPA_WHIPTAIL_KATALOG="$BATS_TEST_TMPDIR/whiptail"
+    mkdir -p "$ATRAPA_WHIPTAIL_KATALOG"
+    echo floorp >"$ATRAPA_WHIPTAIL_KATALOG/odpowiedz.1"
+    printf 'htop\npipewire\n' >"$ATRAPA_WHIPTAIL_KATALOG/odpowiedz.5"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport "$EKSPORT"
+    [ "$status" -eq 0 ]
+    # Internet, Grafika, System, Terminal, Bez śladów użycia
+    [ "$(wc -l <"$ATRAPA_WHIPTAIL_KATALOG/wywolania")" -eq 5 ]
+    diff - <(grep -v '^#' "$EKSPORT/wybor.txt") <<'EOF2'
+floorp
+htop
+pipewire
+EOF2
+}
+
+@test "eksport: anulowanie okna przerywa eksport bez zapisu wyboru" {
+    export ATRAPA_WHIPTAIL_KATALOG="$BATS_TEST_TMPDIR/whiptail"
+    mkdir -p "$ATRAPA_WHIPTAIL_KATALOG"
+    touch "$ATRAPA_WHIPTAIL_KATALOG/anuluj.2"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport "$EKSPORT"
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"przerwany"* ]]
+    [ ! -e "$EKSPORT/wybor.txt" ]
+    [ ! -e "$EKSPORT/wersja" ]
+}
+
+@test "eksport: ponowny eksport do tego samego katalogu nadpisuje poprzedni" {
+    "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT" >/dev/null 2>&1
+    echo floorp >"$ODPOWIEDZI"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$(grep -v '^#' "$EKSPORT/wybor.txt")" = floorp ]
+    [ ! -e "$EKSPORT/paczki" ]
+}
+
+@test "eksport: odmawia zapisu do niepustego katalogu bez wcześniejszego eksportu" {
+    mkdir -p "$EKSPORT"
+    echo ważne >"$EKSPORT/notatki.txt"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"nie jest pusty"* ]]
+    [ "$(ls "$EKSPORT")" = notatki.txt ]
+}
+
+@test "eksport: brak pliku odpowiedzi kończy się błędem przed zbieraniem danych" {
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$BATS_TEST_TMPDIR/nie-ma" "$EKSPORT"
+    [ "$status" -eq 1 ]
+    [ ! -e "$EKSPORT" ]
+}
+
+@test "eksport: przerwany zapis nie zostawia pliku wersja, a katalog da się użyć ponownie" {
+    "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT" >/dev/null 2>&1
+    rm "$ATRAPA_PACMAN_KATALOG/Q"  # pacman -Q zawiedzie w trakcie zapisu
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
+    [ "$status" -ne 0 ]
+    [ ! -e "$EKSPORT/wersja" ]
+    cp "$BATS_TEST_DIRNAME/fixtures/uzywanie/pacman/Q" "$ATRAPA_PACMAN_KATALOG/Q"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$EKSPORT/wersja")" = 1 ]
 }

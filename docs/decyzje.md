@@ -66,3 +66,10 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 - *Założenie agenta:* układ raportu: kategorie w kolejności z pkt 5 planu, potem Inne i Terminal; w linii wynik, liczby KDE/terminal, data i powód „na pewno”. Lista „bez śladów” i systemowe po przecinku, łamane do 78 znaków.
 - **Paczka bez widocznego `.desktop` poniżej progu używania trafia na listę „bez śladów użycia” (zaznaczoną), a nie do nieużywanych** (decyzja użytkownika, 2026-12-17). Powód: inaczej narzędzie z jedną linią w historii (`rsync`, `networkmanager`) wypadało gorzej niż takie bez żadnego śladu. „Nieużywane” to odtąd tylko programy okienkowe. Odrzucone: zostawić narzędzia z jedną linią jako nieużywane.
   - *Założenie agenta:* zależność poniżej progu bez widocznego `.desktop` wypada z wyniku tak jak zależność bez użycia.
+
+## 2026-12-17 — krok 3 (wybór i katalog eksportu)
+- *Założenie agenta:* format katalogu eksportu w wersji 1 opisany w `README.md`: pliki `.tsv` z nagłówkiem `#`, wybór jako `wybor.txt` (jedno id w linii) – ten sam format czyta `--odpowiedzi`. Kandydaci (używane, nieużywane, bez śladów) w jednym `programy.tsv` z kolumną `status`, zamiast osobnego pliku „bez śladów”.
+- *Założenie agenta:* paczki systemowe nie trafiają do `programy.tsv` ani na listy wyboru (są w raporcie i w surowych listach).
+- *Założenie agenta:* „brak źródła” sprawdzany tylko dla wybranych paczek spoza repo. Gdy AUR jest nieosiągalny, status `nieznane` i plik paczki kopiowany na zapas.
+- *Założenie agenta:* anulowanie okna whiptail przerywa eksport (zostaje tylko raport). Katalog docelowy musi być pusty albo zawierać wcześniejszy eksport; plik `wersja` powstaje na końcu, więc przerwany zapis nie udaje gotowego eksportu.
+- *Założenie agenta:* w liście kategorii najpierw używane (zaznaczone), potem nieużywane; okno ma rozmiar dopasowany do terminala.

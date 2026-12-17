@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Atrapa curla do testów. Nigdy nie łączy się z siecią i nie woła prawdziwego curla.
+# Obsługuje tylko zapytania do API AUR: `curl [-f] [-s] [-S] [-g] ADRES`, gdzie ADRES to
+# https://aur.archlinux.org/rpc/v5/info?arg[]=a&arg[]=b... Każdy inny adres lub opcja:
+# komunikat „atrapa curl: odmawiam” i kod 1.
+# Katalog z przygotowanymi danymi: $ATRAPA_CURL_KATALOG
+#   aur         – nazwy paczek znane AUR (po jednej w linii); odpowiedź JSON zawiera
+#                 tylko te z nich, o które pytano w arg[]
+#   brak-sieci  – gdy plik istnieje, atrapa udaje brak sieci: komunikat jak curl i kod 6
+#   wywolania   – tu atrapa dopisuje adres każdego zapytania (jeden w linii)
+set -euo pipefail
+
+odmow() {
+    echo "atrapa curl: odmawiam: $*" >&2
+    exit 1
+}
+
+katalog="${ATRAPA_CURL_KATALOG:-}"
+[ -n "$katalog" ] && [ -d "$katalog" ] || odmow "brak katalogu ATRAPA_CURL_KATALOG ($*)"
+
+adres=""
+for arg in "$@"; do
+    case "$arg" in
+        -f | -s | -S | -g | -fsS | -fsSg | --globoff | --fail | --silent | --show-error) ;;
+        -*) odmow "nieznana opcja $arg" ;;
+        *)
+            [ -z "$adres" ] || odmow "więcej niż jeden adres ($*)"
+            adres="$arg"
+            ;;
+    esac
+done
+case "$adres" in
+    https://aur.archlinux.org/rpc/v5/info\?*) ;;
+    *) odmow "adres spoza API AUR: $adres" ;;
+esac
+printf '%s\n' "$adres" >>"$katalog/wywolania"
+
+if [ -e "$katalog/brak-sieci" ]; then
+    echo "curl: (6) Could not resolve host: aur.archlinux.org" >&2
+    exit 6
+fi
+
+# Odpowiedź w kształcie API v5 (jedna linia JSON, jak prawdziwa).
+awk -v zapytanie="${adres#*\?}" '
+    BEGIN {
+        while ((getline nazwa < (ARGV[1])) > 0) if (nazwa != "") znane[nazwa] = 1
+        ARGV[1] = ""
+        ile = split(zapytanie, pary, "&")
+        wyniki = ""; licznik = 0
+        for (i = 1; i <= ile; i++) {
+            if (substr(pary[i], 1, 6) != "arg[]=") continue
+            n = substr(pary[i], 7)
+            gsub(/%2B/, "+", n); gsub(/%40/, "@", n)
+            if (!(n in znane) || (n in podane)) continue
+            podane[n] = 1
+            wyniki = wyniki (licznik++ ? "," : "") \
+                "{\"Description\":\"atrapa\",\"Name\":\"" n "\",\"PackageBase\":\"" n "\",\"Version\":\"1.0-1\"}"
+        }
+        printf "{\"resultcount\":%d,\"results\":[%s],\"type\":\"multiinfo\",\"version\":5}\n", licznik, wyniki
+    }
+' "$katalog/aur"

@@ -4,7 +4,11 @@
 #   Sl          – wyjście dla `pacman -Sl` (bez dalszych argumentów)
 #   wlasciciele – linie `<ścieżka>\t<paczka> <wersja>` dla `pacman -Qo [--] ŚCIEŻKA...`
 #   Qqe, Qqd    – wyjście dla `pacman -Qqe` (jawne) i `pacman -Qqd` (zależności)
+#   Qqm         – wyjście dla `pacman -Qqm` (spoza repo); brak pliku = pusto
+#   Q           – wyjście dla `pacman -Q` (`<paczka> <wersja>`); `pacman -Q NAZWA...` wybiera
+#                 z niego linie, brak paczki = błąd na stderr i kod 1
 #   wywolania   – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
+# `pacman -S --needed PACZKI...` (instalacja) tylko zapisuje wywołanie i kończy się kodem 0.
 # Każda inna operacja: komunikat „atrapa pacman: odmawiam” i kod 1.
 set -euo pipefail
 
@@ -42,6 +46,26 @@ case "${1:-}" in
     -Qqe | -Qqd)
         [ "$#" -eq 1 ] || odmow "$*"
         cat "$katalog/${1#-}"
+        ;;
+    -Qqm)
+        [ "$#" -eq 1 ] || odmow "$*"
+        [ ! -f "$katalog/Qqm" ] || cat "$katalog/Qqm"
+        ;;
+    -Q)
+        shift
+        if [ "$#" -eq 0 ]; then
+            cat "$katalog/Q"
+        else
+            bledy=0
+            for nazwa in "$@"; do
+                awk -v n="$nazwa" '$1 == n { print; z = 1 } END { exit !z }' "$katalog/Q" ||
+                    { echo "error: package '$nazwa' was not found" >&2; bledy=1; }
+            done
+            exit "$bledy"
+        fi
+        ;;
+    -S)
+        [ "${2:-}" = "--needed" ] && [ "$#" -ge 3 ] || odmow "$*"
         ;;
     -Qo)
         shift

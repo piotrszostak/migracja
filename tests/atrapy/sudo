@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Atrapa sudo do testów. Nigdy nie woła prawdziwego sudo.
+# Katalog: $ATRAPA_SUDO_KATALOG
+#   wywolania – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
+# Uruchamia resztę argumentów bez podnoszenia uprawnień, ale tylko `pacman ...` i tylko
+# pacmana spoza katalogów systemowych (atrapę). Wszystko inne: „atrapa sudo: odmawiam”, kod 1.
+set -euo pipefail
+
+odmow() {
+    echo "atrapa sudo: odmawiam: $*" >&2
+    exit 1
+}
+
+katalog="${ATRAPA_SUDO_KATALOG:-}"
+[ -n "$katalog" ] && [ -d "$katalog" ] || odmow "brak katalogu ATRAPA_SUDO_KATALOG ($*)"
+printf '%s\n' "$*" >>"$katalog/wywolania"
+
+[ "${1:-}" = "pacman" ] || odmow "$*"
+pacman_sciezka="$(command -v pacman)" || odmow "brak atrapy pacmana w PATH"
+case "$pacman_sciezka" in
+    /usr/* | /bin/* | /sbin/*) odmow "prawdziwy pacman ($pacman_sciezka)" ;;
+esac
+shift
+exec "$pacman_sciezka" "$@"

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Atrapa whiptail do testów. Nie rysuje okien.
+# Katalog z przygotowanymi danymi: $ATRAPA_WHIPTAIL_KATALOG
+#   wywolania     – tu atrapa dopisuje argumenty każdego wywołania (jedno wywołanie w linii,
+#                   znak nowej linii w argumencie zapisany jako \n)
+#   argumenty.N   – argumenty N-tego wywołania, jeden w linii, nowa linia jako \n (zapisuje atrapa)
+#   odpowiedz.N   – wynik N-tego wywołania, wypisywany na stderr jak u prawdziwego whiptail;
+#                   brak pliku = pusty wynik (nic nie zaznaczone)
+#   anuluj.N      – gdy istnieje, N-te wywołanie kończy się kodem 1 (Cancel) bez wyniku
+set -euo pipefail
+
+katalog="${ATRAPA_WHIPTAIL_KATALOG:-}"
+if [ -z "$katalog" ] || [ ! -d "$katalog" ]; then
+    echo "atrapa whiptail: odmawiam: brak katalogu ATRAPA_WHIPTAIL_KATALOG" >&2
+    exit 1
+fi
+wywolanie="$*"
+printf '%s\n' "${wywolanie//$'\n'/\\n}" >>"$katalog/wywolania"
+numer="$(wc -l <"$katalog/wywolania")"
+for argument in "$@"; do
+    printf '%s\n' "${argument//$'\n'/\\n}"
+done >"$katalog/argumenty.$numer"
+
+[ ! -e "$katalog/anuluj.$numer" ] || exit 1
+[ ! -f "$katalog/odpowiedz.$numer" ] || cat "$katalog/odpowiedz.$numer" >&2
