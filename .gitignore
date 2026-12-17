@@ -4,3 +4,4 @@
 .claude/settings.local.json
 # wyniki próbnych eksportów
 /eksport*/
+HANDOVER.md

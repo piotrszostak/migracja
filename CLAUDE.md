@@ -8,3 +8,7 @@
 - Układ: funkcje w `lib/<obszar>.sh` (wczytanie nic nie robi poza definicjami), testy w `tests/<obszar>.bats`, przykłady w `tests/fixtures/<obszar>/`, atrapy komend w `tests/atrapy/`. Ścieżki systemowe zawsze z przedrostkiem `${MIGRACJA_ROOT:-}`.
 - Sprawdzenie: `bats tests/` (jeden obszar: `bats tests/<obszar>.bats`) i `LC_ALL=C.UTF-8 shellcheck -s bash lib/*.sh tests/*.bats tests/helper.bash tests/atrapy/*` (bez `LC_ALL` shellcheck pada na polskich znakach); oba muszą przejść przed commitem.
 - Klawisze w jednym polu rozdziela znak `\x1f`, nie `|`, bo `Meta+|` to klawisz.
+
+## Pułapki
+- W bats `! komenda` w środku testu nigdy go nie oblewa: pisz `run ! …` albo `! komenda || false` (shellcheck SC2314).
+- Test wołający `pacman`/`flatpak`/`curl` piszesz dopiero, gdy atrapa jest w `tests/atrapy/`; bez niej poleci prawdziwa komenda.
