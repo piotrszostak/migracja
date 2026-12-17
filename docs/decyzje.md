@@ -4,6 +4,7 @@
 
 ## 2026-12-17 — założenie projektu
 - **Repozytorium i pliki startowe założył agent.** Powód: skryptu `zaloz-projekt` nie ma na tym komputerze (decyzja użytkownika: „Załóż git i pliki sam”).
+- **Testy: bats-core i shellcheck** (decyzja użytkownika). Powód: czytelne testy i wyłapywanie typowych błędów basha. Koszt: shellcheck z zależnościami Haskella zajmuje ponad 100 MB. Odrzucone: tylko bats, własny skrypt testowy. Instaluje użytkownik: `sudo pacman -S bats shellcheck`.
 
 ## Zmiany po przeglądzie (2026-12-16)
 - **Własne programy poza zakresem** (decyzja użytkownika): narzędzie zajmuje się tylko programami z paczek i Flatpaka. Odrzucone: wypisywanie własnych programów w raportach (dawny pkt 12).
