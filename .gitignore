@@ -1,0 +1,6 @@
+# sekrety i pliki lokalne
+.env
+*.local.json
+.claude/settings.local.json
+# wyniki próbnych eksportów
+/eksport*/

@@ -1,0 +1,53 @@
+# Decyzje
+
+**Uwaga:** oryginalnego pliku `docs/decyzje.md` nie było na tym komputerze. Ten plik odtworzono 2026-12-17 z sekcji „Zmiany po przeglądzie” w planie (`docs/plan.md`). Decyzje sprzed pierwszego przeglądu znamy tylko z treści planu, bez powodów i odrzuconych wariantów. *Założenia agenta* są oznaczone kursywą.
+
+## 2026-12-17 — założenie projektu
+- **Repozytorium i pliki startowe założył agent.** Powód: skryptu `zaloz-projekt` nie ma na tym komputerze (decyzja użytkownika: „Załóż git i pliki sam”).
+
+## Zmiany po przeglądzie (2026-12-16)
+- **Własne programy poza zakresem** (decyzja użytkownika): narzędzie zajmuje się tylko programami z paczek i Flatpaka. Odrzucone: wypisywanie własnych programów w raportach (dawny pkt 12).
+- **Skróty: D-Bus, zapasowo TTY** (decyzja użytkownika): sposób rozstrzyga próba w kroku 6. Powód: API kglobalaccel przyjmuje liczby Qt i może nie obsłużyć `[services]` ani niezarejestrowanych akcji. *(Uchylone w czwartym przeglądzie: skróty nie są importowane.)*
+- **„Bez śladów użycia” = zero używania i brak widocznego `.desktop`.** Powód: stara reguła („brak pliku w `/usr/bin`”) odznaczała narzędzia wołane przez skrypty.
+- **`pacman -Syu` przed instalacją, instalacja jako `repo/paczka`.** Powód: w Archu częściowe aktualizacje są zakazane, a źródło na liście ma być tym zainstalowanym.
+- **Baza KDE w trybie WAL:** czytać na miejscu albo kopiować trzy pliki. Powód: większość świeżych zdarzeń jest w `-wal`.
+- **D-Bus przez `busctl`/`gdbus`, nie `qdbus6`.** Powód: na świeżym KDE może nie być `qt6-tools`.
+- **Otwarte, do decyzji po testach z kroku 5:** czy tryb `--odpowiedzi` ma być zwykłą opcją dla użytkownika, czy tylko do testów.
+- *Założenia agenta (do potwierdzenia przy okazji):* normalizacja przez maksimum źródła; `cachedScore` bez zdarzeń = 1 zdarzenie; lista wyboru zawiera wszystkie używane, a raport top 10; kategoria paczki z kilkoma `.desktop` wg najczęściej używanego pliku; zależności z użyciem w rankingu; ostrzeżenie o `~/.var/app` przy zamianie Flatpaka; AUR przez API i `curl`; tryb `--odpowiedzi` do testów; Flatpak w kontenerze tylko na atrapie.
+
+## Zmiany po drugim przeglądzie (2026-12-16)
+Wszystkie zaakceptował użytkownik („zastosuj poprawki”).
+- **Autostart i skróty `[services]` = na pewno używany.** Powód: KDE nie notuje programów startowanych w ten sposób. Alacritty (główny terminal, `Meta+Return`) ma 0 zdarzeń, a Syncthing startuje z autostartu. Bez tej reguły oba trafiłyby do nieużywanych.
+- **Próg w terminalu bezwzględny (co najmniej 2 różne linie), w KDE względny (5% lidera).** Powód: jedno narzędzie z setkami linii (np. `git`) spychało pod 5% programy używane kilka razy.
+- **Data ostatniego użycia przy pozycjach.** Powód: łatwiej zdecydować o programach używanych rzadko, ale potrzebnych.
+- **Pomijanie zainstalowanych (`--needed`).** Powód: na nowym systemie większość KDE już jest, a import ma się dać powtórzyć po przerwaniu.
+- **Najpierw sprawdzenie dostępności i kolizji, potem jedna transakcja, przy błędzie paczka po paczce; `--noconfirm` tylko w `--odpowiedzi`.** Powód: jedna kolizja albo pytanie o dostawcę przerywało całą instalację lub zawieszało test.
+- **Sprawdzenie repozytoriów przed propozycją źródeł, z zatrzymaniem.** Powód: przy wyłączonym `multilib` (domyślnie na świeżym Archu) albo brakującym dodatkowym repo import proponowałby fałszywe źródła z Flatpaka lub AUR. Eksport zapisuje więc repo pochodzenia każdej paczki.
+- **Skróty: próba w kroku 6 zaczyna się od TTY.** *(Uchylone w czwartym przeglądzie: skróty nie są importowane.)*
+- **Warunek pierwszego logowania do Plasmy przed importem skrótów.** *(Uchylone w czwartym przeglądzie.)*
+- **Sprawdzenie w próbie, czym załadować Krohnkite w działającym KWin.** *(Uchylone w trzecim przeglądzie: Krohnkite włącza użytkownik.)*
+- **Paczki „brak źródła” z pamięci podręcznej pacmana → `pacman -U`.** Powód: inaczej paczki zbudowane lokalnie lub z usuniętych repo przepadają.
+- **Tryb `--na-sucho` dla importu.** Powód: pozwala bezpiecznie sprawdzić import na tym systemie i ułatwia testy.
+- *Założenia agenta (do potwierdzenia przy okazji):* tylko `~/.config/autostart`, bez `/etc/xdg/autostart`; przy brakującym repo do wyboru jest też „kontynuuj bez nich”; paczki z pliku tylko w zainstalowanej wersji; `--na-sucho` pomija `-Syu`.
+
+## Zmiany po trzecim przeglądzie (2026-12-16)
+Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
+- **Otwarte pliki liczą się do używania programu (`initiatingAgent`).** Powód: na starym systemie tylko 70 z 426 zdarzeń to uruchomienia; 356 to pliki otwarte programem (Gwenview 161, Dolphin 144). Programy otwierane kliknięciem w plik (Gwenview, Haruna, LibreOffice) wychodziły jako nieużywane.
+- **Eksport zapisuje wszystkie repo, które mają paczkę, a nie jedno „repo pochodzenia”.** Powód: pacman nie zapisuje źródła instalacji, a `pacman -Sl` oznacza paczkę jako zainstalowaną w każdym repo z tą nazwą. Import zgłasza „brak repo” dopiero, gdy nie ma żadnego z nich.
+- **Surowe listy paczek i Flatpaków zawsze w eksporcie.** Powód: zabezpieczenie na wypadek błędu w rankingu lub wyborze; kilka linii kodu.
+- **`--na-sucho` ze świeżą bazą w katalogu tymczasowym przez `fakeroot`, jak `checkupdates`.** Powód: bez tego próba pracuje na nieaktualnej bazie, a `pacman -Sy` wymaga roota także z własnym `--dbpath`. Odrzucone: doinstalowanie `pacman-contrib` (próba ma niczego nie zmieniać).
+- **Historia terminala: pomijanie przedrostków (`env`, `time`, `nohup` itd.), funkcje fisha jako „nieznane”, deduplikacja basha.** Powód: przedrostki zabierały zasługę właściwemu programowi, a powtórzenia w bashu zawyżały liczbę różnych linii.
+- **Testy w kontenerze jako zwykły użytkownik z `sudo` bez hasła; zbiorcze zapytania do API AUR.** Powód: skrypt i `makepkg` odmawiają pracy jako root; jedno zapytanie na paczkę jest wolne i obciąża AUR.
+- **Krohnkite instaluje i włącza użytkownik; narzędzie przenosi jego ustawienia** (decyzja użytkownika). Powód: instalacja to chwila ręcznej pracy. Odpadają: kopia Krohnkite w eksporcie, `kpackagetool6`, szukanie sposobu na załadowanie skryptu w działającym KWin. Brak Krohnkite przy imporcie: komunikat, ponowne uruchomienie dopisze resztę.
+- *Założenia agenta (do potwierdzenia przy okazji):* ustawienia Krohnkite (7 kluczy) też są przenoszone; dopasowanie `initiatingAgent` → `.desktop` w kolejności `<nazwa>`, `org.kde.<nazwa>`, `Exec=`; bez `fakeroot` `--na-sucho` wraca do systemowej bazy z ostrzeżeniem; bez sesji Plasmy ustawienia Krohnkite wczytuje następne logowanie.
+
+## Zmiany po czwartym przeglądzie (2026-12-17)
+- **Skróty nie są importowane; import i eksport dają listę zmienionych skrótów z instrukcją ręcznego ustawienia** (decyzja użytkownika). Powód: import skrótów był najtrudniejszą częścią planu (KWin nadpisuje plik w trakcie sesji, D-Bus wymaga liczb Qt, potrzebne pierwsze logowanie i wykrywanie kolizji), a ręczne ustawienie kilkunastu skrótów zajmuje kilka minut. Odrzucone: import przez D-Bus, import przez TTY. Odpadają: tabela liczb Qt, próba w kroku 6, warunek pierwszego logowania, kopia `kglobalshortcutsrc`.
+- **Lista skrótów jako plik tekstowy z polami `[ ]` do odhaczania** (decyzja użytkownika: „do druku albo do otwarcia obok Ustawień”).
+- *Założenia agenta (do potwierdzenia przy okazji):*
+  - lista nie oznacza kolizji, bo KDE samo pyta o zajęty klawisz;
+  - ustawienia Krohnkite dalej są importowane automatycznie;
+  - w `[services]` klawisze są porównywane jako zbiory, a lista podaje osobno klawisze do dodania i do usunięcia;
+  - pusty wpis `[services]` przy pliku bez klawisza domyślnego to pozostałość i nie trafia na listę;
+  - skrót do programu, którego nie ma już na starym systemie, trafia tylko do raportu;
+  - lista w pliku jest zwykłym tekstem (bez HTML/PDF).
