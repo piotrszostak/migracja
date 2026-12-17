@@ -12,3 +12,5 @@
 ## Pułapki
 - W bats `! komenda` w środku testu nigdy go nie oblewa: pisz `run ! …` albo `! komenda || false` (shellcheck SC2314).
 - Test wołający `pacman`/`flatpak`/`curl` piszesz dopiero, gdy atrapa jest w `tests/atrapy/`; bez niej poleci prawdziwa komenda.
+- W systemie brak domyślnego locale, więc awk liczy bajty zamiast znaków (`%-26s`, `length`): testy sprawdzające szerokość tekstu ustawiają `LC_ALL=C.UTF-8`.
+- `bin/migracja` pisze komunikaty postępu na stderr: w testach `run --separate-stderr`, inaczej trafią do `$output`.
