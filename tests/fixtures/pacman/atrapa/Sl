@@ -1,0 +1,10 @@
+core bash 5.3.20-1 [installed]
+core coreutils 9.12-3 [installed]
+extra floorp 12.21.5-1 [installed]
+extra firefox 162.0.1-2
+multilib steam 1.0.0.87-3 [installed]
+multilib lib32-glibc 2.44-1
+cachyos paru 2.1.0-1 [installed: 2.0.4-1]
+cachyos-v3 floorp 12.21.5-2 [installed: 12.21.5-1]
+cachyos-v3 bash 5.3.20-1.1 [installed: 5.3.20-1]
+chaotic-aur floorp-bin 12.21.5-1

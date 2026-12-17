@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=Floorp
+Exec=/usr/lib/floorp/floorp %u

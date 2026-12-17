@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Edytor
+Exec=/usr/bin/edytor %F
+
+[Desktop Action nowe]
+Name=Nowe
+Exec=inny --nowe

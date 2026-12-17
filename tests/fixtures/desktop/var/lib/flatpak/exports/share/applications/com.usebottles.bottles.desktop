@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Bottles
+Exec=/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=bottles com.usebottles.bottles
+Categories=Utility;GNOME;GTK;Game;

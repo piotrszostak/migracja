@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=Okular
+Exec=okular %U

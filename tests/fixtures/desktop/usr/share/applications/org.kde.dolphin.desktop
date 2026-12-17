@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Dolphin
+Exec=dolphin %u
+Categories=Qt;KDE;System;FileManager;
+X-KDE-Shortcuts=Meta+E

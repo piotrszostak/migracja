@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Floorp
+Name[pl]=Przeglądarka Floorp
+Exec=floorp %u
+Categories=Network;WebBrowser;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=floorp --new-window

@@ -52,3 +52,8 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
   - pusty wpis `[services]` przy pliku bez klawisza domyślnego to pozostałość i nie trafia na listę;
   - skrót do programu, którego nie ma już na starym systemie, trafia tylko do raportu;
   - lista w pliku jest zwykłym tekstem (bez HTML/PDF).
+
+## 2026-12-17 — krok 1 (parsery)
+- *Założenie agenta:* klawisze w jednym polu rozdziela znak `\x1f`, a nie `|`. Powód: w prawdziwym pliku skrótów jest klawisz `Meta+|`, więc `|` dawałby niejednoznaczny podział.
+- *Założenie agenta:* „repo dystrybucji” rozpoznawane po nazwie (`endeavouros`, `cachyos`, `cachyos-*`); inne repo spoza core/extra/multilib to „dodatkowe” (pkt 11). Pkt 8 planu mówi szerzej („każde repo poza core/extra/multilib”) – kolejność źródeł dla repo dodatkowych do rozstrzygnięcia w kroku 4.
+- *Założenie agenta:* historia terminala dzielona po spacjach, bez obsługi cudzysłowów; ścieżki z tabulatorem lub nową linią nieobsługiwane.

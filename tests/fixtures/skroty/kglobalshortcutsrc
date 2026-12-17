@@ -1,0 +1,47 @@
+[ActivityManager]
+_k_friendly_name=Activity Manager
+switch-to-activity-e2738d6d=none,none,Switch to activity "Domyślna"
+
+[KDE Keyboard Layout Switcher]
+Switch to Next Keyboard Layout=Meta+Alt+K,Meta+Alt+K,Switch to Next Keyboard Layout
+_k_friendly_name=Keyboard Layout Switcher
+
+[kwin]
+_k_friendly_name=KWin
+KrohnkiteFocusDown=Meta+J,none,Krohnkite: Focus Down
+KrohnkiteFocusPrev=Meta+\\,,none,Krohnkite: Focus Previous
+KrohnkiteNextLayout=Meta+\\\\,none,Krohnkite: Next Layout
+KrohnkitePreviousLayout=Meta+|,none,Krohnkite: Previous Layout
+KrohnkiteSetMaster=Meta+|\tMeta+\\\\,none,Krohnkite: Set Master
+Window Close=Alt+F4,Alt+F4,Close Window
+Window Fullscreen=none,Meta+F,Make Window Fullscreen
+Expose=Meta+F9\tCtrl+F9,Ctrl+F9\tMeta+F9,Toggle Present Windows (Current desktop)
+Kill Window=Meta+Shift+X\tMeta+Ctrl+Esc,Meta+Ctrl+Esc,Kill Window
+Window Quick Tile Top=,Meta+Up,Quick Tile Window to the Top
+Show Desktop=Meta+D,Meta+D,Peek at Desktop\\, then return
+Show Desktop Grid=Meta+G,Meta+G,Desktop Grid, all desktops
+
+[kwin][$InverseAction]
+Decrease Opacity=Increase Opacity
+
+[mediacontrol]
+playpausemedia=Media Play,Media Play,Play/Pause media playback
+
+[services][Alacritty.desktop]
+_launch=Meta+Return
+
+[services][firefox.desktop]
+_launch=Meta+B
+
+[services][jakis.desktop]
+nowe-okno=Meta+Shift+N
+_launch=Meta+N
+
+[services][org.kde.krunner.desktop]
+_launch=Search\tAlt+Space\tAlt+F2\tMeta+Space
+
+[services][org.kde.plasma-systemmonitor.desktop]
+_launch=none
+
+[services][rofi.desktop]
+_launch=

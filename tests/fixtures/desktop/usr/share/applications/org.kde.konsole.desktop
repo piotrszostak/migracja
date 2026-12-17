@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name = Konsole
+Name[pl] = Konsola
+Exec=konsole
+Categories=Qt;KDE;System;TerminalEmulator;
+X-KDE-Shortcuts=Ctrl+Alt+T
+Actions=nowe-okno;
+
+[Desktop Action nowe-okno]
+Name=Nowe okno
+Exec=konsole --new-window
+X-KDE-Shortcuts=Meta+Return,Ctrl+Alt+N

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Test WebApp
+Exec=floorp --app=https://example.com
+Categories=Network;

@@ -5,3 +5,6 @@
 - Testy zawsze na atrapie `HOME` i atrapach komend w `PATH`; prawdziwego `~/.config`, bazy KDE, historii i `kglobalshortcutsrc` nie zmieniasz.
 - Na tym komputerze niczego nie instalujesz i nie wołasz `sudo`; import tylko `--na-sucho`, prawdziwe instalacje tylko w kontenerze `podman`.
 - Nie zmieniasz `pacman.conf`, kluczy pacmana, usług ani KWin (poza kontenerem i atrapami).
+- Układ: funkcje w `lib/<obszar>.sh` (wczytanie nic nie robi poza definicjami), testy w `tests/<obszar>.bats`, przykłady w `tests/fixtures/<obszar>/`, atrapy komend w `tests/atrapy/`. Ścieżki systemowe zawsze z przedrostkiem `${MIGRACJA_ROOT:-}`.
+- Sprawdzenie: `bats tests/` (jeden obszar: `bats tests/<obszar>.bats`) i `LC_ALL=C.UTF-8 shellcheck -s bash lib/*.sh tests/*.bats tests/helper.bash tests/atrapy/*` (bez `LC_ALL` shellcheck pada na polskich znakach); oba muszą przejść przed commitem.
+- Klawisze w jednym polu rozdziela znak `\x1f`, nie `|`, bo `Meta+|` to klawisz.

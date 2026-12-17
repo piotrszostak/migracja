@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Atrapa pacmana do testów. Nigdy nie woła prawdziwego pacmana.
+# Katalog z przygotowanymi danymi: $ATRAPA_PACMAN_KATALOG
+#   Sl          – wyjście dla `pacman -Sl` (bez dalszych argumentów)
+#   wlasciciele – linie `<ścieżka>\t<paczka> <wersja>` dla `pacman -Qo [--] ŚCIEŻKA...`
+#   wywolania   – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
+# Każda inna operacja: komunikat „atrapa pacman: odmawiam” i kod 1.
+set -euo pipefail
+
+odmow() {
+    echo "atrapa pacman: odmawiam: $*" >&2
+    exit 1
+}
+
+katalog="${ATRAPA_PACMAN_KATALOG:-}"
+[ -n "$katalog" ] && [ -d "$katalog" ] || odmow "brak katalogu ATRAPA_PACMAN_KATALOG ($*)"
+printf '%s\n' "$*" >>"$katalog/wywolania"
+
+# -Qo jak prawdziwy pacman: właściciel na stdout, brak właściciela jako błąd na stderr,
+# kod wyjścia = liczba ścieżek bez właściciela.
+zapytaj_o_wlascicieli() {
+    local sciezka wlasciciel bledy=0
+    [ "$#" -gt 0 ] || odmow "-Qo bez ścieżek"
+    for sciezka in "$@"; do
+        wlasciciel="$(awk -F '\t' -v s="$sciezka" '$1 == s { print $2; exit }' "$katalog/wlasciciele")"
+        if [ -n "$wlasciciel" ]; then
+            echo "$sciezka is owned by $wlasciciel"
+        else
+            echo "error: No package owns $sciezka" >&2
+            bledy=$((bledy + 1))
+        fi
+    done
+    exit "$bledy"
+}
+
+case "${1:-}" in
+    -Sl)
+        [ "$#" -eq 1 ] || odmow "$*"
+        cat "$katalog/Sl"
+        ;;
+    -Qo)
+        shift
+        [ "${1:-}" != "--" ] || shift
+        zapytaj_o_wlascicieli "$@"
+        ;;
+    *)
+        odmow "$*"
+        ;;
+esac
