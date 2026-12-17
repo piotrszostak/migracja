@@ -76,6 +76,11 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 
 ## 2026-12-17 — krok 4 (import paczek)
 - **Repo dodatkowe (np. `chaotic-aur`) nie mają pierwszeństwa przed repo Archa** (decyzja użytkownika). Kolejność: repo dystrybucji > core/extra/multilib > repo dodatkowe > AUR = Flatpak. Odrzucone: repo dodatkowe przed `extra`.
+- *Założenie agenta:* „brak repo” tylko wtedy, gdy paczki nie ma w żadnym włączonym repo nowego systemu i żadne z zapisanych repo nie jest włączone. Paczka dostępna w innym repo nowego systemu (np. `brave-bin` zapisany z `endeavouros`, a na nowym w `chaotic-aur`) instaluje się z niego. Gdy zapisane repo jest włączone, ale paczki w nim już nie ma, import sprawdza AUR.
+- *Założenie agenta:* paczka bez repo: najpierw AUR (sprawdzany przy imporcie, nie z eksportu), potem plik z `paczki/`. Bez sieci: plik, jeśli jest, inaczej „brak źródła” z uwagą „AUR nieosiągalny”. Nazwa pliku z `/` jest odrzucana.
+- *Założenie agenta:* id z `wybor.txt` nieobecne w `programy.tsv` trafia do „brak źródła” z uwagą, zamiast przerywać import.
+- *Założenie agenta:* bez komendy `flatpak` żaden Flatpak nie jest uznany za zainstalowany.
+- *Założenie agenta:* `import` bez `--na-sucho` na razie odmawia (instalowanie powstaje w kolejnych plastrach kroku 4).
 
 ## 2026-12-17 — części pulpitu Plasma i import na inny pulpit
 - **Części pulpitu Plasma (grupa paczek `plasma`) nie trafiają do wyboru ani do `programy.tsv`; raport wypisuje je osobno** (decyzja użytkownika). Powód: na nowym systemie z Plasmą już są, a w wyborze były szumem (okno „Ustawienia” tylko z `systemsettings`, `plasma-desktop` w „Narzędziach”). Grupa z pacmana zamiast ręcznej listy nazw. Programy KDE spoza grupy (`kdeconnect`, `kdenlive`) zostają.

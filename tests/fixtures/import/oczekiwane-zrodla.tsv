@@ -1,0 +1,14 @@
+obsidian	extra	instaluj	-
+steam	-	brak_repo	multilib
+brave-bin	chaotic-aur	instaluj	-
+firefox	-	juz_jest	-
+btop	cachyos-extra-v3	instaluj	-
+htop	extra	instaluj	-
+eos-narzedzie	-	brak_repo	endeavouros
+moja	plik	instaluj	moja-1.0-1-x86_64.pkg.tar.zst
+zaginiona	-	brak_zrodla	-
+aurowa	AUR	instaluj	-
+usunieta	AUR	instaluj	-
+org.gimp.GIMP	-	juz_jest	-
+com.brave.Browser	flatpak	instaluj	flathub/user
+nieznana	-	brak_zrodla	brak w programy.tsv

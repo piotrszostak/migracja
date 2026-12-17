@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Migracja paczek i ustawień KDE między systemami na Archu (plan: docs/plan.md).
 # Tryb eksport: używanie programów, raport, wybór w whiptail i zapis katalogu eksportu
-# (format: README.md).
+# (format: README.md). Tryb import: rozpoznanie źródeł na nowym systemie (na razie --na-sucho).
 set -euo pipefail
 
 LIB="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib" && pwd)"
@@ -15,11 +15,16 @@ source "$LIB/raport.sh"
 source "$LIB/wybor.sh"
 # shellcheck source=lib/zrodla.sh
 source "$LIB/zrodla.sh"
+# shellcheck source=lib/pacman.sh
+source "$LIB/pacman.sh"
+# shellcheck source=lib/import.sh
+source "$LIB/import.sh"
 
 WERSJA_FORMATU=1
 
 uzycie() {
     echo "Użycie: migracja eksport [--odpowiedzi PLIK] KATALOG" >&2
+    echo "        migracja import --na-sucho KATALOG" >&2
     exit 2
 }
 
@@ -122,6 +127,28 @@ eksport() {
     echo "Eksport zapisany: $katalog. Wybrane programy: $(grep -vc "^#" "$katalog/wybor.txt")." >&2
 }
 
+# Import (pkt 8–13 planu). Na razie tylko próba bez instalowania.
+import() {
+    local katalog="" na_sucho=0 zrodla
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --na-sucho) na_sucho=1; shift ;;
+            -*) uzycie ;;
+            *) [ -z "$katalog" ] || uzycie; katalog="$1"; shift ;;
+        esac
+    done
+    [ -n "$katalog" ] || uzycie
+    if [ "$na_sucho" -eq 0 ]; then
+        echo "migracja: instalowanie nie jest jeszcze gotowe; użyj --na-sucho." >&2
+        exit 1
+    fi
+    import_sprawdz_eksport "$katalog" || exit 1
+    echo "Sprawdzam, skąd zainstalować wybrane programy…" >&2
+    zrodla="$(import_zrodla "$katalog")"
+    echo "Próba bez instalowania: nic nie zostanie zmienione." >&2
+    import_raport "$katalog" <<<"$zrodla"
+}
+
 if [ "$(id -u)" -eq 0 ]; then
     echo "migracja: nie uruchamiaj jako root; sudo zostanie użyte tylko tam, gdzie trzeba." >&2
     exit 1
@@ -130,5 +157,6 @@ fi
 [ "$#" -ge 1 ] || uzycie
 case "$1" in
     eksport) shift; eksport "$@" ;;
+    import) shift; import "$@" ;;
     *) uzycie ;;
 esac

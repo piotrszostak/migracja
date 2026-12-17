@@ -1,0 +1,15 @@
+# Wybrane programy (id), jedno w linii. Ten sam format przyjmuje --odpowiedzi.
+obsidian
+steam
+brave-bin
+firefox
+btop
+htop
+eos-narzedzie
+moja
+zaginiona
+aurowa
+usunieta
+org.gimp.GIMP
+com.brave.Browser
+nieznana

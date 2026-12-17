@@ -16,6 +16,17 @@ skrypt doinstalowuje paczkę `libnewt`.
 
 `--odpowiedzi PLIK` zamiast okienek czyta wybór z pliku (format jak `wybor.txt` niżej).
 
+## Import (nowy system)
+
+```bash
+bin/migracja import --na-sucho KATALOG
+```
+
+Próba bez instalowania: dla każdego wybranego programu ustala źródło na nowym systemie
+(repo dystrybucji > core/extra/multilib > repo dodatkowe > AUR = Flatpak, na końcu plik paczki
+z eksportu) i wypisuje, co i skąd zostałoby zainstalowane, co już jest, czemu brakuje
+repozytorium i czego nie ma skąd wziąć. Instalowanie jeszcze nie jest gotowe.
+
 ## Katalog eksportu – format w wersji 1
 
 Wszystkie pliki to zwykły tekst w UTF-8. Pliki `.tsv` mają pola rozdzielone tabulatorem;

@@ -176,3 +176,40 @@ EOF2
     [ "$status" -eq 0 ]
     [ "$(cat "$EKSPORT/wersja")" = 1 ]
 }
+
+# --- import ---
+
+przygotuj_nowy_system() {
+    local nowy="$PRZYKLADY/import/nowy"
+    cp -R "$PRZYKLADY/import/eksport" "$EKSPORT"
+    rm -rf "$MIGRACJA_ROOT" "$ATRAPA_PACMAN_KATALOG" "$ATRAPA_FLATPAK_KATALOG" "$ATRAPA_CURL_KATALOG"
+    mkdir -p "$MIGRACJA_ROOT"
+    cp -R "$nowy/system/." "$MIGRACJA_ROOT/"
+    cp -R "$nowy/pacman" "$ATRAPA_PACMAN_KATALOG"
+    cp -R "$nowy/flatpak" "$ATRAPA_FLATPAK_KATALOG"
+    cp -R "$nowy/curl" "$ATRAPA_CURL_KATALOG"
+}
+
+@test "import --na-sucho: wypisuje, co i skąd zostałoby zainstalowane, niczego nie instaluje" {
+    przygotuj_nowy_system
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Do zainstalowania (8):"* ]]
+    [[ "$output" == *"[extra]            obsidian"* ]]
+    run ! grep -q -- '^-S ' "$ATRAPA_PACMAN_KATALOG/wywolania"
+}
+
+@test "import: katalog, który nie jest eksportem, kończy się komunikatem" {
+    mkdir -p "$EKSPORT"
+    run "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"nie jest gotowym eksportem"* ]]
+}
+
+@test "import bez --na-sucho: instalacja jeszcze niegotowa, nic nie robi" {
+    przygotuj_nowy_system
+    run "$KATALOG_PROJEKTU/bin/migracja" import "$EKSPORT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--na-sucho"* ]]
+    [ ! -e "$ATRAPA_PACMAN_KATALOG/wywolania" ]
+}

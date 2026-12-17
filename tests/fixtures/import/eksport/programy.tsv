@@ -1,0 +1,15 @@
+# status	kategoria	id	typ	wynik	kde	terminal	ostatnie	powod	repo
+uzywany	Biuro	obsidian	jawna	0.03	28	0	1797534757	-	extra
+uzywany	Internet	steam	jawna	0.15	156	0	1797444087	-	multilib
+uzywany	Internet	brave-bin	jawna	0.02	16	0	1797356857	-	endeavouros
+uzywany	Internet	firefox	jawna	0.10	108	0	1797431409	-	extra
+uzywany	System	btop	jawna	0.05	0	12	1797431409	-	cachyos-extra-v3,extra
+uzywany	System	htop	jawna	0.05	0	12	1797431409	-	extra
+uzywany	Narzędzia	eos-narzedzie	jawna	0.05	3	0	1797431409	-	endeavouros
+uzywany	Narzędzia	moja	jawna	0.05	3	0	1797431409	-	-
+uzywany	Narzędzia	zaginiona	jawna	0.05	3	0	1797431409	-	-
+uzywany	Narzędzia	aurowa	jawna	0.05	3	0	1797431409	-	-
+uzywany	Narzędzia	usunieta	jawna	0.05	3	0	1797431409	-	extra
+uzywany	Grafika	org.gimp.GIMP	flatpak	0.05	3	0	1797431409	-	-
+uzywany	Internet	com.brave.Browser	flatpak	0.05	3	0	1797431409	-	-
+nieuzywany	Gry	xonotic	jawna	0.00	0	0	-	-	extra
