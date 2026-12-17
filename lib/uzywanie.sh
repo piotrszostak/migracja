@@ -102,7 +102,10 @@ _uzywanie_mapa_desktop() {
             IFS=$'\t' read -r zrodlo czytany systemowy < <(desktop_znajdz "$nazwa")
             case "$zrodlo" in
                 flatpak-*) printf '%s\t%s\t%s\n' "$nazwa" "${nazwa%.desktop}" "$czytany" ;;
-                *) systemowe+=("$systemowy"); czytane+=("$czytany") ;;
+                *)
+                    systemowe+=("$systemowy")
+                    czytane+=("$czytany")
+                    ;;
             esac
         done
     done < <(_kde_katalogi_desktop)
@@ -139,12 +142,15 @@ _uzywanie_terminal() {
                 case "$slowo" in
                     */*) ;;
                     *) printf 'nieznane\t%s\t%s\n' "$slowo" "$ile" >>"$tymcz/nieznane" ;;
-                esac ;;
+                esac
+                ;;
             flatpak:*) printf 'terminal\t%s\t%s\t%s\n' "${cel#flatpak:}" "$ile" "$ost" ;;
             *) printf '%s\t%s\t%s\n' "$cel" "$ile" "$ost" >>"$tymcz/sciezki" ;;
         esac
-    done < <({ historia_fish "$HOME/.local/share/fish/fish_history"
-               historia_bash "$HOME/.bash_history"; } | historia_zlicz)
+    done < <({
+        historia_fish "$HOME/.local/share/fish/fish_history"
+        historia_bash "$HOME/.bash_history"
+    } | historia_zlicz)
     [ -s "$tymcz/sciezki" ] || return 0
     cut -f1 "$tymcz/sciezki" | pacman_wlasciciele | paste - "$tymcz/sciezki" |
         awk -F '\t' -v OFS='\t' '$2 != "-" { print "terminal", $2, $4, $5 }'

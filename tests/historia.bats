@@ -18,8 +18,14 @@ setup() {
 # Pomocnik: sprawdza, że dla LINII słowem jest OCZEKIWANE.
 slowo_to() {
     run historia_pierwsze_slowo "$1"
-    [ "$status" -eq 0 ] || { echo "status=$status dla: $1"; return 1; }
-    [ "$output" = "$2" ] || { echo "dla '$1' jest '$output', oczekiwano '$2'"; return 1; }
+    [ "$status" -eq 0 ] || {
+        echo "status=$status dla: $1"
+        return 1
+    }
+    [ "$output" = "$2" ] || {
+        echo "dla '$1' jest '$output', oczekiwano '$2'"
+        return 1
+    }
 }
 
 @test "pierwsze_slowo: pomija sudo, doas, time, nohup, exec, command" {
@@ -99,7 +105,7 @@ slowo_to() {
     # Wpis 1: zapis \\n to ukośnik + n w jednej linii; wpis 2: zapis \n kończy pierwszą linię.
     printf '%s\n' \
         '- cmd: ab\\ncd x' '  when: 5' \
-        '- cmd: vim\nls' '  when: 6' > "$plik"
+        '- cmd: vim\nls' '  when: 6' >"$plik"
     run historia_fish "$plik"
     [ "$status" -eq 0 ]
     [ "$output" = "$(printf '%s\t5\nvim\t6' 'ab\ncd')" ]
@@ -148,7 +154,7 @@ slowo_to() {
 }
 
 @test "zlicz: puste wejście – pusto, kod 0" {
-    run historia_zlicz < /dev/null
+    run historia_zlicz </dev/null
     [ "$status" -eq 0 ]
     [ -z "$output" ]
 }
@@ -157,9 +163,9 @@ slowo_to() {
 atrapa_programow() {
     BIN="$BATS_TEST_TMPDIR/bin"
     mkdir -p "$BIN"
-    printf '#!/bin/sh\n' > "$BIN/floorp"
+    printf '#!/bin/sh\n' >"$BIN/floorp"
     chmod +x "$BIN/floorp"
-    printf 'tekst\n' > "$BIN/niewykonywalny"
+    printf 'tekst\n' >"$BIN/niewykonywalny"
     export PATH="$BIN:$PATH"
 }
 
@@ -188,8 +194,14 @@ atrapa_programow() {
     mojafunkcja() { :; }
     for slowo in mojafunkcja_fisha mojafunkcja cd niewykonywalny; do
         run historia_rozpoznaj "$slowo"
-        [ "$status" -eq 0 ] || { echo "status=$status dla $slowo"; return 1; }
-        [ "$output" = "nieznane" ] || { echo "dla $slowo jest '$output'"; return 1; }
+        [ "$status" -eq 0 ] || {
+            echo "status=$status dla $slowo"
+            return 1
+        }
+        [ "$output" = "nieznane" ] || {
+            echo "dla $slowo jest '$output'"
+            return 1
+        }
     done
 }
 

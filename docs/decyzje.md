@@ -99,3 +99,7 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 - **Ogólne zasady bez kopii w `CLAUDE.md` projektu** (decyzja użytkownika). Powód: są w osobistym `~/.claude/CLAUDE.md`, kopia dublowałaby je w każdej rozmowie. Projekt dostał tylko `@HANDOVER.md`, „Ten projekt”, „Granice pracy” i linie wzoru, których nie ma w osobistych. Spór „ogólne do `~/.claude/`” kontra „tylko do projektu”: w tym projekcie wygrywa wzór (z izolacją agent i tak nie zapisze w `~/.claude/`). Odrzucone: pełna kopia wzoru.
 - **Formatowanie: shfmt** (decyzja użytkownika). Powód: shellcheck szuka błędów, ale nie pilnuje wyglądu kodu. shfmt 3.14.1 z repo Archa, BSD-3, ok. 3,5 MB. Instaluje użytkownik (`sudo pacman -S shfmt`); włączenie w `tests/sprawdz` po instalacji. Odrzucone: bez formatowania.
 - *Założenia agenta:* testy w przeglądarce nie mają zastosowania (program terminalowy); `zbuduj` i `narzedzia/` ze wzoru commitowane bez zmian (kontener nie jest potrzebny, bramka sprawdza style tylko przy plikach CSS); termin przeglądu zasad 2027-01-17.
+
+## 2026-12-17 — włączenie shfmt
+- *Założenie agenta:* opcje `-i 4 -ci` (4 spacje, wcięte gałęzie `case`), bo tak był już pisany kod: zmiana ok. 100 linii zamiast ok. 3700 przy domyślnych tabulatorach. shfmt rozbija jednolinijkowe gałęzie `case` (`a) x; y ;;`) na kilka linii; przyjęte. Opcje w `tests/sprawdz`, nie w `.editorconfig`, bo podane opcje i tak wyłączają `.editorconfig` w shfmt. Brak shfmt w systemie oblewa sprawdzenie.
+- Edytor centrali: propozycje `siec-aur.md` i `skille-na-prosbe.md` pominięte przez użytkownika.

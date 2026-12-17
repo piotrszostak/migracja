@@ -167,7 +167,7 @@ EOF2
 
 @test "eksport: przerwany zapis nie zostawia pliku wersja, a katalog da się użyć ponownie" {
     "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT" >/dev/null 2>&1
-    rm "$ATRAPA_PACMAN_KATALOG/Q"  # pacman -Q zawiedzie w trakcie zapisu
+    rm "$ATRAPA_PACMAN_KATALOG/Q" # pacman -Q zawiedzie w trakcie zapisu
     run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
     [ "$status" -ne 0 ]
     [ ! -e "$EKSPORT/wersja" ]

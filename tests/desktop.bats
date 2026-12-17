@@ -44,7 +44,7 @@ setup() {
 }
 
 @test "desktop_pole: komentarz z kluczem się nie liczy" {
-    printf '[Desktop Entry]\n# Name=Zly\nName=Dobry\n' > "$BATS_TEST_TMPDIR/k.desktop"
+    printf '[Desktop Entry]\n# Name=Zly\nName=Dobry\n' >"$BATS_TEST_TMPDIR/k.desktop"
     run desktop_pole "$BATS_TEST_TMPDIR/k.desktop" "Desktop Entry" Name
     [ "$output" = "Dobry" ]
 }
@@ -111,10 +111,10 @@ setup() {
 }
 
 @test "desktop_kategoria: Audio i Video → Multimedia, nieznane → Inne" {
-    printf '[Desktop Entry]\nCategories=Qt;Video;Player;\n' > "$BATS_TEST_TMPDIR/v.desktop"
+    printf '[Desktop Entry]\nCategories=Qt;Video;Player;\n' >"$BATS_TEST_TMPDIR/v.desktop"
     run desktop_kategoria "$BATS_TEST_TMPDIR/v.desktop"
     [ "$output" = "Multimedia" ]
-    printf '[Desktop Entry]\nCategories=Qt;KDE;\n' > "$BATS_TEST_TMPDIR/n.desktop"
+    printf '[Desktop Entry]\nCategories=Qt;KDE;\n' >"$BATS_TEST_TMPDIR/n.desktop"
     run desktop_kategoria "$BATS_TEST_TMPDIR/n.desktop"
     [ "$output" = "Inne" ]
 }

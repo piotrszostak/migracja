@@ -48,7 +48,8 @@ EOF
 @test "wybor_pozycje: kolejność list jak w raporcie, używane przed nieużywanymi, bez śladów na końcu" {
     run wybor_pozycje < <(ranking_przyklad)
     [ "$status" -eq 0 ]
-    diff <(printf '%s\n' "$output") <(tab <<'EOF'
+    diff <(printf '%s\n' "$output") <(
+        tab <<'EOF'
 Internet floorp 2026-08-17 ON
 Internet syncthing brak_SP_·_SP_autostart ON
 Internet com.brave.Browser 2026-08-17_SP_[flatpak] OFF
@@ -63,12 +64,14 @@ EOF
 }
 
 @test "wybor_pozycje: data w strefie z TZ" {
-    run wybor_pozycje < <(tab <<'EOF'
+    run wybor_pozycje < <(
+        tab <<'EOF'
 uzywany Internet floorp jawna 1.00 5 0 1786924800 -
 EOF
     )
     [ "$output" = "$(printf 'Internet\tfloorp\t2026-08-17\tON')" ]
-    TZ=America/New_York run wybor_pozycje < <(tab <<'EOF'
+    TZ=America/New_York run wybor_pozycje < <(
+        tab <<'EOF'
 uzywany Internet floorp jawna 1.00 5 0 1786924800 -
 EOF
     )

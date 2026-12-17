@@ -111,13 +111,19 @@ historia_zlicz() {
 historia_rozpoznaj() {
     local sciezka
     case "$1" in
-        flatpak:*) printf '%s\n' "$1"; return 0 ;;
+        flatpak:*)
+            printf '%s\n' "$1"
+            return 0
+            ;;
     esac
     sciezka=$(command -v -- "$1" 2>/dev/null) || sciezka=""
     case "$sciezka" in
-        */*) if [ -f "$sciezka" ] && [ -x "$sciezka" ]; then
-                 printf '%s\n' "$sciezka"; return 0
-             fi ;;
+        */*)
+            if [ -f "$sciezka" ] && [ -x "$sciezka" ]; then
+                printf '%s\n' "$sciezka"
+                return 0
+            fi
+            ;;
     esac
     printf 'nieznane\n'
 }

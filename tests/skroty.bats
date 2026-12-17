@@ -8,7 +8,7 @@ setup() {
     wczytaj_lib skroty
     PLIK="$PRZYKLADY/skroty/kglobalshortcutsrc"
     T=$'\t'
-    S=$'\x1f'  # separator klawiszy w jednym polu
+    S=$'\x1f' # separator klawiszy w jednym polu
 }
 
 @test "czytaj: zwykły skrót z nazwą grupy z _k_friendly_name" {

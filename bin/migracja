@@ -62,9 +62,17 @@ eksport() {
     local katalog="" odpowiedzi="" robocze
     while [ "$#" -gt 0 ]; do
         case "$1" in
-            --odpowiedzi) [ "$#" -ge 2 ] || uzycie; odpowiedzi="$2"; shift 2 ;;
+            --odpowiedzi)
+                [ "$#" -ge 2 ] || uzycie
+                odpowiedzi="$2"
+                shift 2
+                ;;
             -*) uzycie ;;
-            *) [ -z "$katalog" ] || uzycie; katalog="$1"; shift ;;
+            *)
+                [ -z "$katalog" ] || uzycie
+                katalog="$1"
+                shift
+                ;;
         esac
     done
     [ -n "$katalog" ] || uzycie
@@ -132,9 +140,16 @@ import() {
     local katalog="" na_sucho=0 zrodla tymczasowy baza_pacmana=""
     while [ "$#" -gt 0 ]; do
         case "$1" in
-            --na-sucho) na_sucho=1; shift ;;
+            --na-sucho)
+                na_sucho=1
+                shift
+                ;;
             -*) uzycie ;;
-            *) [ -z "$katalog" ] || uzycie; katalog="$1"; shift ;;
+            *)
+                [ -z "$katalog" ] || uzycie
+                katalog="$1"
+                shift
+                ;;
         esac
     done
     [ -n "$katalog" ] || uzycie
@@ -160,7 +175,13 @@ fi
 
 [ "$#" -ge 1 ] || uzycie
 case "$1" in
-    eksport) shift; eksport "$@" ;;
-    import) shift; import "$@" ;;
+    eksport)
+        shift
+        eksport "$@"
+        ;;
+    import)
+        shift
+        import "$@"
+        ;;
     *) uzycie ;;
 esac

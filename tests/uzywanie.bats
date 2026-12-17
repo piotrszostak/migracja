@@ -93,7 +93,10 @@ EOF
         nvidia-utils lib32-nvidia-utils mesa lib32-mesa vulkan-radeon lib32-vulkan-intel \
         xf86-video-amdgpu base base-devel systemd systemd-sysvcompat eos-hooks \
         endeavouros-keyring cachyos-settings; do
-        uzywanie_systemowa "$p" || { echo "nie rozpoznano: $p"; false; }
+        uzywanie_systemowa "$p" || {
+            echo "nie rozpoznano: $p"
+            false
+        }
     done
 }
 

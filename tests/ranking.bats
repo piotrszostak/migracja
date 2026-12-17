@@ -56,7 +56,8 @@ EOF
 @test "ranking: statusy, kategorie, wyniki i ostatnie użycie na przykładzie" {
     run ranking_licz < <(fakty_przyklad)
     [ "$status" -eq 0 ]
-    oczekiwane="$(tab <<'EOF'
+    oczekiwane="$(
+        tab <<'EOF'
 bez_sladow - htop jawna 0.00 0 1 1787000000 -
 systemowa - linux jawna 0.00 0 0 - -
 bez_sladow - pipewire jawna 0.00 0 0 - -
@@ -70,7 +71,7 @@ uzywany System dolphin zaleznosc 0.20 10 0 1787000300 -
 uzywany System alacritty jawna 0.00 0 0 - skrót_SP_Meta+Return
 uzywany Terminal git jawna 1.00 0 50 1787000900 -
 EOF
-)"
+    )"
     diff <(printf '%s\n' "$output") <(printf '%s\n' "$oczekiwane")
 }
 
@@ -85,7 +86,8 @@ EOF
 }
 
 @test "ranking: próg 5% lidera kategorii w KDE i bezwzględny próg 2 linii w terminalu" {
-    run ranking_licz < <(tab <<'EOF'
+    run ranking_licz < <(
+        tab <<'EOF'
 paczka lider jawna
 paczka piec jawna
 paczka cztery jawna
@@ -102,24 +104,26 @@ kde cztery c.desktop 4 10
 kde dwa d.desktop 2 10
 terminal termin 2 10
 EOF
-)
+    )
     [ "$status" -eq 0 ]
     [ "$(printf '%s\n' "$output" | cut -f1,3 | sort)" = "$(printf '%s\t%s\n' \
         nieuzywany cztery nieuzywany dwa uzywany lider uzywany piec uzywany termin | sort)" ]
 }
 
 @test "ranking: jedno zdarzenie w KDE to nieużywany nawet u lidera kategorii" {
-    run ranking_licz < <(tab <<'EOF'
+    run ranking_licz < <(
+        tab <<'EOF'
 paczka sam jawna
 desktop sam a.desktop Biuro 1
 kde sam a.desktop 1 10
 EOF
-)
+    )
     [ "$(printf '%s\n' "$output" | cut -f1)" = nieuzywany ]
 }
 
 @test "ranking: kategoria z najczęściej używanego pliku .desktop paczki" {
-    run ranking_licz < <(tab <<'EOF'
+    run ranking_licz < <(
+        tab <<'EOF'
 paczka libreoffice-fresh jawna
 desktop libreoffice-fresh libreoffice-base.desktop Biuro 1
 desktop libreoffice-fresh libreoffice-draw.desktop Grafika 1
@@ -127,38 +131,41 @@ desktop libreoffice-fresh libreoffice-writer.desktop Biuro 1
 kde libreoffice-fresh libreoffice-draw.desktop 7 10
 kde libreoffice-fresh libreoffice-writer.desktop 3 20
 EOF
-)
+    )
     [ "$output" = "$(tab <<<'uzywany Grafika libreoffice-fresh jawna 1.00 10 0 20 -')" ]
 }
 
 @test "ranking: bez użycia kategoria z pierwszego alfabetycznie widocznego pliku" {
-    run ranking_licz < <(tab <<'EOF'
+    run ranking_licz < <(
+        tab <<'EOF'
 paczka pakiet jawna
 desktop pakiet a-ukryty.desktop System 0
 desktop pakiet c.desktop Gry 1
 desktop pakiet b.desktop Biuro 1
 EOF
-)
+    )
     [ "$output" = "$(tab <<<'nieuzywany Biuro pakiet jawna 0.00 0 0 - -')" ]
 }
 
 @test "ranking: paczka tylko z ukrytym .desktop i bez użycia jest bez śladów użycia" {
-    run ranking_licz < <(tab <<'EOF'
+    run ranking_licz < <(
+        tab <<'EOF'
 paczka usluga jawna
 desktop usluga usluga.desktop System 0
 EOF
-)
+    )
     [ "$output" = "$(tab <<<'bez_sladow - usluga jawna 0.00 0 0 - -')" ]
 }
 
 @test "ranking: kilka powodów „na pewno używany” łączy przecinek" {
-    run ranking_licz < <(tab <<'EOF'
+    run ranking_licz < <(
+        tab <<'EOF'
 paczka p jawna
 desktop p p.desktop System 1
 pewny p autostart
 pewny p skrót_SP_Meta+S
 EOF
-)
+    )
     [ "$(printf '%s\n' "$output" | cut -f9)" = "autostart, skrót Meta+S" ]
 }
 
@@ -169,17 +176,19 @@ EOF
 }
 
 @test "ranking: paczka systemowa jako zależność nie trafia do wyniku" {
-    run ranking_licz < <(tab <<'EOF2'
+    run ranking_licz < <(
+        tab <<'EOF2'
 paczka linux-firmware zaleznosc
 systemowa linux-firmware
 EOF2
-)
+    )
     [ "$status" -eq 0 ]
     [ -z "$output" ]
 }
 
 @test "ranking: części pulpitu Plasma poza kategoriami, z użyciem, bez wpływu na wynik innych" {
-    run ranking_licz < <(tab <<'EOF2'
+    run ranking_licz < <(
+        tab <<'EOF2'
 paczka plasma-desktop jawna
 paczka systemsettings zaleznosc
 paczka kwin zaleznosc
@@ -193,29 +202,32 @@ desktop floorp floorp.desktop Internet 1
 kde systemsettings systemsettings.desktop 122 1787000700
 kde floorp floorp.desktop 50 1787000500
 EOF2
-)
+    )
     [ "$status" -eq 0 ]
-    diff <(printf '%s\n' "$output") <(tab <<'EOF2'
+    diff <(printf '%s\n' "$output") <(
+        tab <<'EOF2'
 pulpit - plasma-desktop jawna 0.00 0 0 - -
 pulpit - systemsettings zaleznosc 0.00 122 0 1787000700 -
 uzywany Internet floorp jawna 1.00 50 0 1787000500 -
 EOF2
-)
+    )
 }
 
 @test "ranking: tylko ukryte pliki .desktop – kategoria z pierwszego z nich, nie Terminal" {
-    run ranking_licz < <(tab <<'EOF2'
+    run ranking_licz < <(
+        tab <<'EOF2'
 paczka syncthing jawna
 desktop syncthing syncthing-start.desktop Internet 0
 desktop syncthing syncthing-ui.desktop System 0
 pewny syncthing autostart
 EOF2
-)
+    )
     [ "$output" = "$(tab <<<'uzywany Internet syncthing jawna 0.00 0 0 - autostart')" ]
 }
 
 @test "ranking: paczka bez widocznego .desktop poniżej progu jest bez śladów użycia, zależność wypada" {
-    run ranking_licz < <(tab <<'EOF2'
+    run ranking_licz < <(
+        tab <<'EOF2'
 paczka rsync jawna
 paczka ncurses zaleznosc
 paczka lider jawna
@@ -224,6 +236,6 @@ terminal rsync 1 1787000000
 terminal ncurses 1 1787000000
 terminal lider 9 1787000000
 EOF2
-)
+    )
     [ "$(printf '%s\n' "$output" | cut -f1,3)" = "$(printf 'bez_sladow\trsync\nuzywany\tlider')" ]
 }

@@ -12,7 +12,8 @@ Narzędzie w bashu do przenoszenia używanych programów i ustawień KDE między
 - Na tym komputerze niczego nie instalujesz i nie wołasz `sudo`; import tylko `--na-sucho`, prawdziwe instalacje tylko w kontenerze `podman`.
 - Nie zmieniasz `pacman.conf`, kluczy pacmana, usług ani KWin (poza kontenerem i atrapami).
 - Układ: funkcje w `lib/<obszar>.sh` (wczytanie nic nie robi poza definicjami), testy w `tests/<obszar>.bats`, przykłady w `tests/fixtures/<obszar>/`, atrapy komend w `tests/atrapy/`. Ścieżki systemowe zawsze z przedrostkiem `${MIGRACJA_ROOT:-}`.
-- Pełne sprawdzenie jednym poleceniem: `tests/sprawdz` (obie poniższe komendy). Sprawdzenie: `tests/bats-core/bin/bats tests/` (jeden obszar: `tests/bats-core/bin/bats tests/<obszar>.bats`; bats z systemu jest niewidoczny w izolacji) i `LC_ALL=C.UTF-8 shellcheck -s bash lib/*.sh tests/*.bats tests/helper.bash tests/atrapy/* tests/sprawdz bin/*` (bez `LC_ALL` shellcheck pada na polskich znakach); oba muszą przejść przed commitem.
+- Pełne sprawdzenie jednym poleceniem: `tests/sprawdz` (testy, shellcheck i format). Sprawdzenie: `tests/bats-core/bin/bats tests/` (jeden obszar: `tests/bats-core/bin/bats tests/<obszar>.bats`; bats z systemu jest niewidoczny w izolacji) i `LC_ALL=C.UTF-8 shellcheck -s bash lib/*.sh tests/*.bats tests/helper.bash tests/atrapy/* tests/sprawdz bin/*` (bez `LC_ALL` shellcheck pada na polskich znakach); oba muszą przejść przed commitem.
+- Format: `shfmt -i 4 -ci` (4 spacje, wcięte gałęzie `case`). Przed commitem formatujesz zmienione pliki tą komendą z `-w`; `tests/sprawdz` sprawdza ją z `-d`. Pliki w `tests/bats-core/` zostawiasz.
 - Klawisze w jednym polu rozdziela znak `\x1f`, nie `|`, bo `Meta+|` to klawisz.
 
 ### Pułapki

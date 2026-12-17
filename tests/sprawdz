@@ -6,4 +6,6 @@ cd "$katalog"
 tests/bats-core/bin/bats tests/
 # Bez LC_ALL shellcheck pada na polskich znakach.
 LC_ALL=C.UTF-8 shellcheck -s bash lib/*.sh tests/*.bats tests/helper.bash tests/atrapy/* tests/sprawdz bin/*
+# Format jak w istniejącym kodzie: 4 spacje, wcięte gałęzie case. Poprawka: ta sama komenda z -w zamiast -d.
+shfmt -i 4 -ci -d lib/*.sh tests/*.bats tests/helper.bash tests/atrapy/* tests/sprawdz bin/*
 echo 'Sprawdzenie: OK.'
