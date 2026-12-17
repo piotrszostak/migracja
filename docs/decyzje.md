@@ -55,7 +55,7 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 
 ## 2026-12-17 — krok 1 (parsery)
 - *Założenie agenta:* klawisze w jednym polu rozdziela znak `\x1f`, a nie `|`. Powód: w prawdziwym pliku skrótów jest klawisz `Meta+|`, więc `|` dawałby niejednoznaczny podział.
-- *Założenie agenta:* „repo dystrybucji” rozpoznawane po nazwie (`endeavouros`, `cachyos`, `cachyos-*`); inne repo spoza core/extra/multilib to „dodatkowe” (pkt 11). Pkt 8 planu mówi szerzej („każde repo poza core/extra/multilib”) – kolejność źródeł dla repo dodatkowych do rozstrzygnięcia w kroku 4.
+- *Założenie agenta:* „repo dystrybucji” rozpoznawane po nazwie (`endeavouros`, `cachyos`, `cachyos-*`); inne repo spoza core/extra/multilib to „dodatkowe” (pkt 11). Pkt 8 planu mówi szerzej („każde repo poza core/extra/multilib”) – kolejność rozstrzygnięta niżej (krok 4).
 - *Założenie agenta:* historia terminala dzielona po spacjach, bez obsługi cudzysłowów; ścieżki z tabulatorem lub nową linią nieobsługiwane.
 
 ## 2026-12-17 — krok 2 (ranking i raport)
@@ -73,3 +73,6 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 - *Założenie agenta:* „brak źródła” sprawdzany tylko dla wybranych paczek spoza repo. Gdy AUR jest nieosiągalny, status `nieznane` i plik paczki kopiowany na zapas.
 - *Założenie agenta:* anulowanie okna whiptail przerywa eksport (zostaje tylko raport). Katalog docelowy musi być pusty albo zawierać wcześniejszy eksport; plik `wersja` powstaje na końcu, więc przerwany zapis nie udaje gotowego eksportu.
 - *Założenie agenta:* w liście kategorii najpierw używane (zaznaczone), potem nieużywane; okno ma rozmiar dopasowany do terminala.
+
+## 2026-12-17 — krok 4 (import paczek)
+- **Repo dodatkowe (np. `chaotic-aur`) nie mają pierwszeństwa przed repo Archa** (decyzja użytkownika). Kolejność: repo dystrybucji > core/extra/multilib > repo dodatkowe > AUR = Flatpak. Odrzucone: repo dodatkowe przed `extra`.
