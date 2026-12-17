@@ -80,6 +80,7 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 - *Założenie agenta:* paczka bez repo: najpierw AUR (sprawdzany przy imporcie, nie z eksportu), potem plik z `paczki/`. Bez sieci: plik, jeśli jest, inaczej „brak źródła” z uwagą „AUR nieosiągalny”. Nazwa pliku z `/` jest odrzucana.
 - *Założenie agenta:* id z `wybor.txt` nieobecne w `programy.tsv` trafia do „brak źródła” z uwagą, zamiast przerywać import.
 - *Założenie agenta:* bez komendy `flatpak` żaden Flatpak nie jest uznany za zainstalowany.
+- *Założenie agenta:* świeża baza w `--na-sucho` przez `fakeroot -- pacman -Sy --disable-sandbox` (bez tej opcji pacman 7.1 pada na `failed to chown temporary download directory`, sprawdzone na tym systemie). Baza lokalna zawsze z `/var/lib/pacman/local` (bez czytania `DBPath`). Nieudane odświeżenie (np. brak sieci) = ostrzeżenie i systemowa baza, jak przy braku `fakeroot`.
 - *Założenie agenta:* `import` bez `--na-sucho` na razie odmawia (instalowanie powstaje w kolejnych plastrach kroku 4).
 
 ## 2026-12-17 — części pulpitu Plasma i import na inny pulpit

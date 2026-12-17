@@ -22,9 +22,35 @@ import_sprawdz_eksport() {
     fi
 }
 
-# import_zrodla KATALOG_EKSPORTU
+# import_baza_tymczasowa KATALOG
+# Świeża baza repozytoriów do próby bez instalowania (pkt 13 planu), jak w `checkupdates`:
+# KATALOG/baza z dowiązaniem `local` do ${MIGRACJA_ROOT:-}/var/lib/pacman/local i
+# `fakeroot -- pacman -Sy --disable-sandbox --dbpath KATALOG/baza --logfile /dev/null`.
+# `--disable-sandbox`: pod fakeroot pacman uważa się za roota i przy pobieraniu próbuje oddać
+# katalog użytkownikowi `alpm` (DownloadUser), co pada („failed to chown temporary download
+# directory”); skrypt działa jako zwykły użytkownik, więc i tak nie ma czego obniżać.
+# Systemowa baza zostaje nietknięta. Wyjście: ścieżka bazy. Bez fakeroot (IMPORT_FAKEROOT, domyślnie fakeroot) albo
+# gdy odświeżenie się nie uda: ostrzeżenie na stderr i kod 1 – wtedy trzeba użyć systemowej bazy.
+import_baza_tymczasowa() {
+    local baza="$1/baza" fakeroot="${IMPORT_FAKEROOT:-fakeroot}"
+    if ! command -v "$fakeroot" >/dev/null 2>&1; then
+        echo "migracja: uwaga: brak fakeroot – używam systemowej bazy pacmana, może być nieaktualna." >&2
+        return 1
+    fi
+    mkdir -p "$baza" || return 1
+    ln -sfn "${MIGRACJA_ROOT:-}/var/lib/pacman/local" "$baza/local" || return 1
+    echo "Pobieram świeżą bazę repozytoriów do katalogu tymczasowego…" >&2
+    if ! "$fakeroot" -- pacman -Sy --disable-sandbox --dbpath "$baza" --logfile /dev/null >&2; then
+        echo "migracja: uwaga: nie udało się pobrać świeżej bazy – używam systemowej bazy pacmana, może być nieaktualna." >&2
+        return 1
+    fi
+    printf '%s\n' "$baza"
+}
+
+# import_zrodla KATALOG_EKSPORTU [BAZA_PACMANA]
 # Dla każdego id z wybor.txt (w tej kolejności) ustala źródło na nowym systemie. Nowy system:
-# ${MIGRACJA_ROOT:-}/etc/pacman.conf, `pacman -Sl`, `pacman -Q`, lista aplikacji Flatpaka i API AUR.
+# ${MIGRACJA_ROOT:-}/etc/pacman.conf, `pacman -Sl`, `pacman -Q` (z `--dbpath BAZA_PACMANA`, gdy
+# podana), lista aplikacji Flatpaka i API AUR.
 # Wyjście: `<id>\t<źródło>\t<stan>\t<uwaga>`:
 #   instaluj    – źródło to repo (najlepsze: repo dystrybucji > core/extra/multilib > dodatkowe,
 #                 przy remisie kolejność z pacman.conf), `AUR`, `plik` (uwaga: nazwa pliku
@@ -38,9 +64,11 @@ import_sprawdz_eksport() {
 # paczki ma pierwszeństwo dopiero po AUR. Błąd pacmana albo flatpaka przerywa z kodem ≠ 0.
 import_zrodla() {
     local katalog="$1" kolejnosc sl zainstalowane flatpaki="" wstepne
+    local -a baza=()
+    [ -z "${2:-}" ] || baza=(--dbpath "$2")
     kolejnosc="$(pacman_repozytoria "${MIGRACJA_ROOT:-}/etc/pacman.conf")" || return
-    sl="$(pacman -Sl)" || return
-    zainstalowane="$(pacman -Q)" || return
+    sl="$(pacman -Sl "${baza[@]}")" || return
+    zainstalowane="$(pacman -Q "${baza[@]}")" || return
     if _zrodla_jest_flatpak; then
         flatpaki="$("${ZRODLA_FLATPAK:-flatpak}" list --app --columns=application)" || return
     fi

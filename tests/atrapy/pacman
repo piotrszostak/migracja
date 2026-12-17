@@ -10,6 +10,11 @@
 #   Q           – wyjście dla `pacman -Q` (`<paczka> <wersja>`); `pacman -Q NAZWA...` wybiera
 #                 z niego linie, brak paczki = błąd na stderr i kod 1
 #   wywolania   – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
+#   Sy-blad     – gdy plik istnieje, `pacman -Sy --dbpath ...` kończy się błędem (brak sieci)
+# Opcje `--dbpath KATALOG`, `--logfile PLIK` i `--disable-sandbox` są przyjmowane w każdym miejscu i nie zmieniają
+# danych (atrapa ma jedną bazę). `pacman -Sy` tylko z `--dbpath` (odświeżenie bazy w katalogu
+# tymczasowym): zakłada KATALOG/sync i kończy się kodem 0; bez `--dbpath` odmawia, bo ruszałby
+# systemową bazę.
 # `pacman -S --needed PACZKI...` (instalacja) tylko zapisuje wywołanie i kończy się kodem 0.
 # Każda inna operacja: komunikat „atrapa pacman: odmawiam” i kod 1.
 set -euo pipefail
@@ -22,6 +27,18 @@ odmow() {
 katalog="${ATRAPA_PACMAN_KATALOG:-}"
 [ -n "$katalog" ] && [ -d "$katalog" ] || odmow "brak katalogu ATRAPA_PACMAN_KATALOG ($*)"
 printf '%s\n' "$*" >>"$katalog/wywolania"
+
+dbpath=""
+argumenty=()
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --dbpath) [ "$#" -ge 2 ] || odmow "--dbpath bez katalogu"; dbpath="$2"; shift 2 ;;
+        --logfile) [ "$#" -ge 2 ] || odmow "--logfile bez pliku"; shift 2 ;;
+        --disable-sandbox) shift ;;
+        *) argumenty+=("$1"); shift ;;
+    esac
+done
+set -- "${argumenty[@]}"
 
 # -Qo jak prawdziwy pacman: właściciel na stdout, brak właściciela jako błąd na stderr,
 # kod wyjścia = liczba ścieżek bez właściciela.
@@ -77,6 +94,14 @@ case "${1:-}" in
         ;;
     -S)
         [ "${2:-}" = "--needed" ] && [ "$#" -ge 3 ] || odmow "$*"
+        ;;
+    -Sy)
+        [ "$#" -eq 1 ] && [ -n "$dbpath" ] || odmow "-Sy bez --dbpath ($*)"
+        if [ -e "$katalog/Sy-blad" ]; then
+            echo "error: failed retrieving file 'core.db' from mirror : Could not resolve host" >&2
+            exit 1
+        fi
+        mkdir -p "$dbpath/sync"
         ;;
     -Qo)
         shift

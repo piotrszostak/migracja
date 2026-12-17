@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Atrapa fakeroot do testów. Nigdy nie woła prawdziwego fakeroot.
+# Przyjmuje tylko `fakeroot -- KOMENDA ARGUMENTY...` i uruchamia KOMENDĘ bez zmian (w testach
+# to zawsze atrapa). Bez `--`: „atrapa fakeroot: odmawiam” i kod 1.
+set -euo pipefail
+
+if [ "${1:-}" != "--" ] || [ "$#" -lt 2 ]; then
+    echo "atrapa fakeroot: odmawiam: $*" >&2
+    exit 1
+fi
+shift
+exec "$@"

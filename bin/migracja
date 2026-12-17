@@ -129,7 +129,7 @@ eksport() {
 
 # Import (pkt 8–13 planu). Na razie tylko próba bez instalowania.
 import() {
-    local katalog="" na_sucho=0 zrodla
+    local katalog="" na_sucho=0 zrodla tymczasowy baza_pacmana=""
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --na-sucho) na_sucho=1; shift ;;
@@ -143,8 +143,12 @@ import() {
         exit 1
     fi
     import_sprawdz_eksport "$katalog" || exit 1
+    tymczasowy="$(mktemp -d)"
+    # shellcheck disable=SC2064 # ścieżka ma być wstawiona teraz
+    trap "rm -rf '$tymczasowy'" EXIT
+    baza_pacmana="$(import_baza_tymczasowa "$tymczasowy")" || baza_pacmana=""
     echo "Sprawdzam, skąd zainstalować wybrane programy…" >&2
-    zrodla="$(import_zrodla "$katalog")"
+    zrodla="$(import_zrodla "$katalog" "$baza_pacmana")"
     echo "Próba bez instalowania: nic nie zostanie zmienione." >&2
     import_raport "$katalog" <<<"$zrodla"
 }

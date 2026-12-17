@@ -213,3 +213,25 @@ przygotuj_nowy_system() {
     [[ "$output" == *"--na-sucho"* ]]
     [ ! -e "$ATRAPA_PACMAN_KATALOG/wywolania" ]
 }
+
+@test "import --na-sucho: świeża baza w katalogu tymczasowym, systemowa nietknięta, sprzątanie" {
+    przygotuj_nowy_system
+    export TMPDIR="$BATS_TEST_TMPDIR/tmp"
+    mkdir -p "$TMPDIR"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [ "$status" -eq 0 ]
+    grep -q -- "^-Sy --disable-sandbox --dbpath $TMPDIR/" "$ATRAPA_PACMAN_KATALOG/wywolania"
+    grep -q -- "^-Sl --dbpath $TMPDIR/" "$ATRAPA_PACMAN_KATALOG/wywolania"
+    run ! grep -qx -- '-Sy' "$ATRAPA_PACMAN_KATALOG/wywolania"
+    [ -z "$(ls -A "$TMPDIR")" ]
+}
+
+@test "import --na-sucho: bez świeżej bazy działa na systemowej z ostrzeżeniem" {
+    przygotuj_nowy_system
+    touch "$ATRAPA_PACMAN_KATALOG/Sy-blad"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [[ "$stderr" == *"systemow"* ]]
+    grep -qx -- '-Sl' "$ATRAPA_PACMAN_KATALOG/wywolania"
+    [[ "$output" == *"Do zainstalowania (8):"* ]]
+}

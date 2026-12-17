@@ -143,3 +143,37 @@ KONIEC
     [ "$(awk 'length > 78' <<<"$output" | wc -l)" -eq 0 ]
     [ "$(grep -c '^  paczka-' <<<"$output")" -ge 4 ]
 }
+
+# --- import_baza_tymczasowa ---
+
+@test "import_baza_tymczasowa: odświeża bazę w katalogu tymczasowym z dowiązaniem do lokalnej" {
+    run --separate-stderr import_baza_tymczasowa "$BATS_TEST_TMPDIR/tmp"
+    [ "$status" -eq 0 ]
+    [ "$output" = "$BATS_TEST_TMPDIR/tmp/baza" ]
+    [ "$(readlink "$output/local")" = "$MIGRACJA_ROOT/var/lib/pacman/local" ]
+    grep -qx -- "-Sy --disable-sandbox --dbpath $output --logfile /dev/null" "$ATRAPA_PACMAN_KATALOG/wywolania"
+}
+
+@test "import_baza_tymczasowa: bez fakeroot ostrzega i nie odświeża niczego" {
+    export IMPORT_FAKEROOT=brak-fakeroot-w-atrapie
+    run --separate-stderr import_baza_tymczasowa "$BATS_TEST_TMPDIR/tmp"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"fakeroot"*"systemow"* ]]
+    [ ! -e "$ATRAPA_PACMAN_KATALOG/wywolania" ]
+}
+
+@test "import_baza_tymczasowa: nieudane odświeżenie (brak sieci) ostrzega i zwraca 1" {
+    touch "$ATRAPA_PACMAN_KATALOG/Sy-blad"
+    run --separate-stderr import_baza_tymczasowa "$BATS_TEST_TMPDIR/tmp"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"systemow"* ]]
+}
+
+@test "import_zrodla: z podaną bazą pyta pacmana o nią" {
+    run --separate-stderr import_zrodla "$EKSPORT" "$BATS_TEST_TMPDIR/baza"
+    [ "$status" -eq 0 ]
+    grep -qx -- "-Sl --dbpath $BATS_TEST_TMPDIR/baza" "$ATRAPA_PACMAN_KATALOG/wywolania"
+    grep -qx -- "-Q --dbpath $BATS_TEST_TMPDIR/baza" "$ATRAPA_PACMAN_KATALOG/wywolania"
+}
