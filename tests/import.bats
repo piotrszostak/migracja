@@ -10,7 +10,7 @@ setup() {
     przygotuj_atrapy
     # Raport łamie linie po znakach, nie bajtach (pułapka z CLAUDE.md).
     export LC_ALL=C.UTF-8
-    wczytaj_lib pacman zrodla import
+    wczytaj_lib pacman zrodla wybor import
     local nowy="$PRZYKLADY/import/nowy"
     EKSPORT="$BATS_TEST_TMPDIR/eksport"
     cp -R "$PRZYKLADY/import/eksport" "$EKSPORT"
@@ -146,6 +146,13 @@ KONIEC
     [ "$output" = $'Już są (1):\n  firefox' ]
 }
 
+@test "import_raport: odznaczone w oknie wyboru źródła mają własną grupę po „już są”" {
+    printf '# repo\tadres\n' >"$EKSPORT/repozytoria-dodatkowe.tsv"
+    run import_raport "$EKSPORT" <<<$'firefox\t-\tjuz_jest\t-\nfloorp\textra\todznaczony\t-\nfloorp-bin\tAUR\todznaczony\t-'
+    [ "$status" -eq 0 ]
+    [ "$output" = $'Już są (1):\n  firefox\n\nOdznaczone (2) – nie będą instalowane:\n  floorp, floorp-bin' ]
+}
+
 @test "import_raport: długą listę „już są” łamie do 78 znaków" {
     local i
     for i in $(seq 1 30); do printf 'paczka-%02d\t-\tjuz_jest\t-\n' "$i"; done >"$BATS_TEST_TMPDIR/zrodla"
@@ -180,6 +187,144 @@ KONIEC
     [ "$status" -eq 1 ]
     [ -z "$output" ]
     [[ "$stderr" == *"systemow"* ]]
+}
+
+# --- wybór źródła w parach zamiennik/oryginał ---
+
+@test "import_pary: zamiennik z repo zaznaczony, oryginał odznaczony, bez par z zamiennikiem, który już jest" {
+    run import_pary <"$PRZYKLADY/import/oczekiwane-zrodla.tsv"
+    [ "$status" -eq 0 ]
+    diff - <(printf '%s\n' "$output") <<'KONIEC'
+Wybór źródła	floorp	[extra] zamiast floorp-bin	ON
+Wybór źródła	floorp-bin	[AUR]	OFF
+Wybór źródła	bottles	[extra] zamiast com.usebottles.bottles	ON
+Wybór źródła	com.usebottles.bottles	[flatpak]	OFF
+KONIEC
+}
+
+@test "import_pary: bez zamienników pusto" {
+    run import_pary <<<$'obsidian\textra\tinstaluj\t-\nfirefox-bin\tAUR\tzamieniony\tfirefox\t-\nfirefox\t-\tjuz_jest\t-'
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "import_kolizje: para z zaznaczonymi obydwoma programami, każda w osobnej linii" {
+    run import_kolizje "$PRZYKLADY/import/oczekiwane-zrodla.tsv" <<<$'floorp\nfloorp-bin\nbottles\ncom.usebottles.bottles'
+    [ "$status" -eq 0 ]
+    [ "$output" = $'floorp albo floorp-bin\nbottles albo com.usebottles.bottles' ]
+}
+
+@test "import_kolizje: po jednym z każdej pary albo żaden – pusto" {
+    run import_kolizje "$PRZYKLADY/import/oczekiwane-zrodla.tsv" <<<$'floorp-bin'
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "import_zastosuj: wybór domyślny nie zmienia niczego" {
+    run import_zastosuj "$PRZYKLADY/import/oczekiwane-zrodla.tsv" <<<$'floorp\nbottles'
+    [ "$status" -eq 0 ]
+    diff <(printf '%s\n' "$output") "$PRZYKLADY/import/oczekiwane-zrodla.tsv"
+}
+
+@test "import_zastosuj: wybrany oryginał wraca do instalacji ze swoją uwagą, nie wybrane z pary są odznaczone" {
+    run import_zastosuj "$PRZYKLADY/import/oczekiwane-zrodla.tsv" <<<$'floorp-bin'
+    [ "$status" -eq 0 ]
+    diff - <(printf '%s\n' "$output" | tail -n 5) <<'KONIEC'
+floorp-bin	AUR	instaluj	-
+floorp	extra	odznaczony	-
+firefox-bin	AUR	zamieniony	firefox	-
+com.usebottles.bottles	flatpak	odznaczony	-
+bottles	extra	odznaczony	-
+KONIEC
+    [ "$(printf '%s\n' "$output" | head -n 14)" = "$(head -n 14 "$PRZYKLADY/import/oczekiwane-zrodla.tsv")" ]
+}
+
+@test "import_zastosuj: Flatpak wybrany zamiast paczki dostaje z powrotem zdalne źródło" {
+    run import_zastosuj "$PRZYKLADY/import/oczekiwane-zrodla.tsv" <<<$'floorp\ncom.usebottles.bottles'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *$'\ncom.usebottles.bottles\tflatpak\tinstaluj\tflathub/user\nbottles\textra\todznaczony\t-' ]]
+}
+
+# --- import_wybierz: okno par albo plik odpowiedzi ---
+
+przygotuj_whiptail() {
+    export ATRAPA_WHIPTAIL_KATALOG="$BATS_TEST_TMPDIR/atrapa-whiptail"
+    mkdir -p "$ATRAPA_WHIPTAIL_KATALOG"
+    ZRODLA="$PRZYKLADY/import/oczekiwane-zrodla.tsv"
+}
+
+@test "import_wybierz: bez par nie otwiera okna i nie zmienia źródeł" {
+    przygotuj_whiptail
+    printf 'obsidian\textra\tinstaluj\t-\n' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_wybierz "$BATS_TEST_TMPDIR/zrodla"
+    [ "$status" -eq 0 ]
+    [ "$output" = $'obsidian\textra\tinstaluj\t-' ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+}
+
+@test "import_wybierz: jedno okno z parami, wynik po zastosowaniu wyboru" {
+    przygotuj_whiptail
+    printf 'floorp-bin\nbottles\n' >"$ATRAPA_WHIPTAIL_KATALOG/odpowiedz.1"
+    run --separate-stderr import_wybierz "$ZRODLA"
+    [ "$status" -eq 0 ]
+    [ "$(wc -l <"$ATRAPA_WHIPTAIL_KATALOG/wywolania")" -eq 1 ]
+    grep -qx -- '--checklist' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+    grep -qx 'Wybór źródła (1/1)' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+    [[ "$output" == *$'\nfloorp-bin\tAUR\tinstaluj\t-\nfloorp\textra\todznaczony\t-\n'* ]]
+    [[ "$output" == *$'\nbottles\textra\tinstaluj\tzamiennik za com.usebottles.bottles' ]]
+}
+
+@test "import_wybierz: oba programy z pary – komunikat i ponowne okno z ostatnim wyborem" {
+    przygotuj_whiptail
+    printf 'floorp\nfloorp-bin\nbottles\n' >"$ATRAPA_WHIPTAIL_KATALOG/odpowiedz.1"
+    printf 'floorp-bin\nbottles\n' >"$ATRAPA_WHIPTAIL_KATALOG/odpowiedz.3"
+    run --separate-stderr import_wybierz "$ZRODLA"
+    [ "$status" -eq 0 ]
+    [ "$(wc -l <"$ATRAPA_WHIPTAIL_KATALOG/wywolania")" -eq 3 ]
+    grep -qx -- '--msgbox' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.2"
+    grep -q 'floorp albo floorp-bin' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.2"
+    # Ponowne okno: id, opis, stan po kolei – oba z kolizji zaznaczone, oryginał bottles nie.
+    [ "$(grep -A2 -x 'floorp' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.3" | tail -n 1)" = ON ]
+    [ "$(grep -A2 -x 'floorp-bin' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.3" | tail -n 1)" = ON ]
+    [ "$(grep -A2 -x 'com.usebottles.bottles' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.3" | tail -n 1)" = OFF ]
+    [[ "$output" == *$'\nfloorp-bin\tAUR\tinstaluj\t-\n'* ]]
+}
+
+@test "import_wybierz: anulowanie okna – kod 1, nic na wyjściu" {
+    przygotuj_whiptail
+    touch "$ATRAPA_WHIPTAIL_KATALOG/anuluj.1"
+    run --separate-stderr import_wybierz "$ZRODLA"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"anulowany"* ]]
+}
+
+@test "import_wybierz: plik odpowiedzi zamiast okna" {
+    przygotuj_whiptail
+    printf '# wybór źródła\ncom.usebottles.bottles\nfloorp\n' >"$BATS_TEST_TMPDIR/odpowiedzi"
+    run --separate-stderr import_wybierz "$ZRODLA" "$BATS_TEST_TMPDIR/odpowiedzi"
+    [ "$status" -eq 0 ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+    [[ "$output" == *$'\ncom.usebottles.bottles\tflatpak\tinstaluj\tflathub/user\nbottles\textra\todznaczony\t-' ]]
+}
+
+@test "import_wybierz: oba programy z pary w pliku odpowiedzi – kod 1 z nazwami" {
+    przygotuj_whiptail
+    printf 'floorp\nfloorp-bin\n' >"$BATS_TEST_TMPDIR/odpowiedzi"
+    run --separate-stderr import_wybierz "$ZRODLA" "$BATS_TEST_TMPDIR/odpowiedzi"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"floorp albo floorp-bin"* ]]
+}
+
+@test "import_wybierz: bez whiptail zostaje wybór domyślny z ostrzeżeniem" {
+    przygotuj_whiptail
+    export IMPORT_WHIPTAIL=brak-whiptail-w-atrapie
+    run --separate-stderr import_wybierz "$ZRODLA"
+    [ "$status" -eq 0 ]
+    diff <(printf '%s\n' "$output") "$ZRODLA"
+    [[ "$stderr" == *"whiptail"* ]]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
 }
 
 @test "import_zrodla: z podaną bazą pyta pacmana o nią" {

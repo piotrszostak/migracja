@@ -24,7 +24,7 @@ WERSJA_FORMATU=1
 
 uzycie() {
     echo "Użycie: migracja eksport [--odpowiedzi PLIK] KATALOG" >&2
-    echo "        migracja import --na-sucho KATALOG" >&2
+    echo "        migracja import --na-sucho [--odpowiedzi PLIK] KATALOG" >&2
     exit 2
 }
 
@@ -137,12 +137,17 @@ eksport() {
 
 # Import (pkt 8–13 planu). Na razie tylko próba bez instalowania.
 import() {
-    local katalog="" na_sucho=0 zrodla tymczasowy baza_pacmana=""
+    local katalog="" na_sucho=0 odpowiedzi="" tymczasowy baza_pacmana=""
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --na-sucho)
                 na_sucho=1
                 shift
+                ;;
+            --odpowiedzi)
+                [ "$#" -ge 2 ] || uzycie
+                odpowiedzi="$2"
+                shift 2
                 ;;
             -*) uzycie ;;
             *)
@@ -158,14 +163,19 @@ import() {
         exit 1
     fi
     import_sprawdz_eksport "$katalog" || exit 1
+    if [ -n "$odpowiedzi" ] && [ ! -f "$odpowiedzi" ]; then
+        echo "migracja: brak pliku odpowiedzi $odpowiedzi" >&2
+        exit 1
+    fi
     tymczasowy="$(mktemp -d)"
     # shellcheck disable=SC2064 # ścieżka ma być wstawiona teraz
     trap "rm -rf '$tymczasowy'" EXIT
     baza_pacmana="$(import_baza_tymczasowa "$tymczasowy")" || baza_pacmana=""
     echo "Sprawdzam, skąd zainstalować wybrane programy…" >&2
-    zrodla="$(import_zrodla "$katalog" "$baza_pacmana")"
+    import_zrodla "$katalog" "$baza_pacmana" >"$tymczasowy/zrodla"
+    import_wybierz "$tymczasowy/zrodla" "$odpowiedzi" >"$tymczasowy/wybrane" || exit 1
     echo "Próba bez instalowania: nic nie zostanie zmienione." >&2
-    import_raport "$katalog" <<<"$zrodla"
+    import_raport "$katalog" <"$tymczasowy/wybrane"
 }
 
 if [ "$(id -u)" -eq 0 ]; then

@@ -188,6 +188,45 @@ przygotuj_nowy_system() {
     cp -R "$nowy/pacman" "$ATRAPA_PACMAN_KATALOG"
     cp -R "$nowy/flatpak" "$ATRAPA_FLATPAK_KATALOG"
     cp -R "$nowy/curl" "$ATRAPA_CURL_KATALOG"
+    # Okno wyboru źródła: odpowiedź jak wybór domyślny (zamienniki z repo).
+    export ATRAPA_WHIPTAIL_KATALOG="$BATS_TEST_TMPDIR/atrapa-whiptail"
+    mkdir -p "$ATRAPA_WHIPTAIL_KATALOG"
+    printf 'floorp\nbottles\n' >"$ATRAPA_WHIPTAIL_KATALOG/odpowiedz.1"
+}
+
+@test "import --na-sucho: okno wyboru źródła, wybrany oryginał w raporcie zamiast zamiennika" {
+    przygotuj_nowy_system
+    printf 'floorp-bin\nbottles\n' >"$ATRAPA_WHIPTAIL_KATALOG/odpowiedz.1"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [ "$status" -eq 0 ]
+    grep -qx 'Wybór źródła (1/1)' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+    [[ "$output" == *"[AUR]              floorp-bin"* ]]
+    [[ "$output" == *$'Odznaczone (1) – nie będą instalowane:\n  floorp\n'* ]]
+}
+
+@test "import --na-sucho --odpowiedzi: wybór źródła z pliku, bez okna" {
+    przygotuj_nowy_system
+    printf 'floorp\ncom.usebottles.bottles\n' >"$ODPOWIEDZI"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+    [[ "$output" == *"[flatpak]          com.usebottles.bottles (flathub/user)"* ]]
+}
+
+@test "import --na-sucho --odpowiedzi: brak pliku odpowiedzi kończy się błędem przed sprawdzaniem źródeł" {
+    przygotuj_nowy_system
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho --odpowiedzi "$BATS_TEST_TMPDIR/brak" "$EKSPORT"
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"brak pliku odpowiedzi"* ]]
+    [ ! -e "$ATRAPA_PACMAN_KATALOG/wywolania" ]
+}
+
+@test "import --na-sucho: anulowane okno wyboru źródła przerywa bez raportu" {
+    przygotuj_nowy_system
+    touch "$ATRAPA_WHIPTAIL_KATALOG/anuluj.1"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
 }
 
 @test "import --na-sucho: wypisuje, co i skąd zostałoby zainstalowane, niczego nie instaluje" {

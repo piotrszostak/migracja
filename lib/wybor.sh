@@ -50,8 +50,8 @@ wybor_pozycje() {
     '
 }
 
-# wybor_whiptail PLIK_POZYCJI
-# PLIK_POZYCJI: wyjście wybor_pozycje.
+# wybor_whiptail PLIK_POZYCJI [TEKST]
+# PLIK_POZYCJI: wyjście wybor_pozycje. TEKST: objaśnienie nad listą (domyślnie to z eksportu).
 # Dla każdej listy jedno okno `whiptail --checklist` z tytułem „<lista> (<nr>/<liczba list>)”.
 # Rozmiar: wysokość = pozycje + 10, najwyżej wiersze terminala - 2, najmniej 12; wysokość
 # listy = wysokość - 10; szerokość = najdłuższe id+opis + 20, najmniej 60, najwyżej
@@ -61,8 +61,8 @@ wybor_pozycje() {
 wybor_whiptail() {
     local plik="$1" tekst wiersze kolumny liczba nr=0 lista wybrane=""
     local -a listy
-    tekst="Zaznaczone = przenieść na nowy system. Spacja zaznacza i odznacza, Enter zatwierdza.
-Data = ostatnie użycie (brak = nie wiadomo)."
+    tekst="${2:-Zaznaczone = przenieść na nowy system. Spacja zaznacza i odznacza, Enter zatwierdza.
+Data = ostatnie użycie (brak = nie wiadomo).}"
     wiersze="$(tput lines 2>/dev/null)" || wiersze=""
     kolumny="$(tput cols 2>/dev/null)" || kolumny=""
     [[ "$wiersze" =~ ^[0-9]+$ ]] || wiersze=24

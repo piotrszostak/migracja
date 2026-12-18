@@ -102,4 +102,8 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 
 ## 2026-12-17 — włączenie shfmt
 - *Założenie agenta:* opcje `-i 4 -ci` (4 spacje, wcięte gałęzie `case`), bo tak był już pisany kod: zmiana ok. 100 linii zamiast ok. 3700 przy domyślnych tabulatorach. shfmt rozbija jednolinijkowe gałęzie `case` (`a) x; y ;;`) na kilka linii; przyjęte. Opcje w `tests/sprawdz`, nie w `.editorconfig`, bo podane opcje i tak wyłączają `.editorconfig` w shfmt. Brak shfmt w systemie oblewa sprawdzenie.
+
+## 2026-12-18 — krok 4: wybór źródła w parach
+- **Okno tylko z parami zamiennik/oryginał** (decyzja użytkownika). Powód: programy wybrano już w eksporcie; krótkie okno. Odrzucone: pełna lista do instalacji (~200 pozycji).
+- *Założenia agenta:* oba z pary zaznaczone → komunikat i to samo okno z ostatnim wyborem; niezaznaczone z pary mają stan `odznaczony` i własną grupę w raporcie; okno działa też w `--na-sucho`; bez whiptail w próbie zostaje wybór domyślny z ostrzeżeniem (próba nie doinstalowuje libnewt); `--odpowiedzi` dla importu jak w eksporcie, oba z pary w pliku → błąd; wiersz `zamieniony` ma piąte pole z uwagą oryginału (np. zdalne źródło Flatpaka).
 - Edytor centrali: propozycje `siec-aur.md` i `skille-na-prosbe.md` pominięte przez użytkownika.

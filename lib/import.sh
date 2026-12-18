@@ -60,8 +60,9 @@ import_baza_tymczasowa() {
 #                 (uwaga: te repo po przecinku); bez propozycji z AUR;
 #   brak_zrodla – ani w repo, ani w AUR, ani w pliku (uwaga: `-`, `AUR nieosiągalny` albo
 #                 `brak w programy.tsv`);
-#   zamieniony  – program z AUR albo Flatpaka ma odpowiednik w repo (uwaga: nazwa odpowiednika);
-#                 wiersz odpowiednika (uwaga `zamiennik za <id>`) idzie zaraz po nim.
+#   zamieniony  – program z AUR albo Flatpaka ma odpowiednik w repo (uwaga: nazwa odpowiednika,
+#                 piąte pole: uwaga, jaką miałby przy stanie `instaluj`, np. zdalne źródło
+#                 Flatpaka); wiersz odpowiednika (uwaga `zamiennik za <id>`) idzie zaraz po nim.
 # AUR: jedno zbiorcze zapytanie (zrodla_aur) tylko o paczki bez repo na nowym systemie; plik
 # paczki ma pierwszeństwo dopiero po AUR. Błąd pacmana albo flatpaka przerywa z kodem ≠ 0.
 import_zrodla() {
@@ -157,7 +158,7 @@ import_zrodla() {
                 o = odpowiednik(p[1], p[2])
                 r = (o in zainst) ? "-" : najlepsze_repo(o)
                 if (o == p[1] || r == "") { print wiersz[i]; continue }
-                print p[1], p[2], "zamieniony", o
+                print p[1], p[2], "zamieniony", o, p[4]
                 if (o in na_liscie) continue
                 na_liscie[o] = 1
                 print o, r, ((r == "-") ? "juz_jest" : "instaluj"), "zamiennik za " p[1]
@@ -196,9 +197,129 @@ _IMPORT_AWK_REPO='
     FILENAME == ARGV[2] { split($0, p, " "); if (p[1] != "") zainst[p[1]] = 1; next }
 '
 
+# import_pary < wyjście import_zrodla
+# Pozycje okna wyboru źródła w formacie wybor_pozycje (lib/wybor.sh), lista „Wybór źródła”:
+# dla każdego programu `zamieniony`, którego odpowiednik jest do zainstalowania, najpierw
+# odpowiednik (ON, opis „[repo] zamiast <oryginał>”), potem oryginał (OFF, opis „[źródło]”).
+# Odpowiednik, który już jest, nie daje pary: nie ma czego wybierać.
+import_pary() {
+    awk -F '\t' -v OFS='\t' '
+        { stan[$1] = $3; zrodlo[$1] = $2; if ($3 == "zamieniony") { zam[++ile] = $1; na[ile] = $4 } }
+        END {
+            for (i = 1; i <= ile; i++) {
+                o = na[i]
+                if (stan[o] != "instaluj") continue
+                print "Wybór źródła", o, "[" zrodlo[o] "] zamiast " zam[i], "ON"
+                print "Wybór źródła", zam[i], "[" zrodlo[zam[i]] "]", "OFF"
+            }
+        }
+    '
+}
+
+# Wspólny początek programów awk z parami: plik 1 – wyjście import_zrodla, plik 2 – wybrane
+# id (po jednym w linii). Daje: wiersz[1..ile], stan[], zrodlo[], wybrany[], para[oryginał] =
+# odpowiednik i w_parze[odpowiednik] dla par jak w import_pary.
+# shellcheck disable=SC2016 # to program awk, $ nie jest rozwijane przez basha
+_IMPORT_AWK_PARY='
+    FILENAME == ARGV[1] {
+        wiersz[++ile] = $0; stan[$1] = $3; zrodlo[$1] = $2
+        if ($3 == "zamieniony") na[$1] = $4
+        next
+    }
+    $1 != "" { wybrany[$1] = 1 }
+    function pary(    x) {
+        for (x in na) if (stan[na[x]] == "instaluj") { para[x] = na[x]; w_parze[na[x]] = 1 }
+    }
+'
+
+# import_kolizje PLIK_ZRODEL < wybrane id
+# PLIK_ZRODEL: wyjście import_zrodla. Dla każdej pary, w której wybrano oba programy, linia
+# „<odpowiednik> albo <oryginał>”, w kolejności par. Pusto, gdy kolizji nie ma.
+import_kolizje() {
+    awk -F '\t' "$_IMPORT_AWK_PARY"'
+        END {
+            pary()
+            for (i = 1; i <= ile; i++) {
+                split(wiersz[i], p, "\t")
+                if ((p[1] in para) && (p[1] in wybrany) && (para[p[1]] in wybrany))
+                    print para[p[1]] " albo " p[1]
+            }
+        }
+    ' "$1" -
+}
+
+# import_zastosuj PLIK_ZRODEL < wybrane id
+# Wyjście import_zrodla po wyborze w oknie par (import_pary). Wybrany oryginał dostaje stan
+# `instaluj` z uwagą z piątego pola; niewybrany program z pary – stan `odznaczony` i uwagę `-`;
+# niewybrany oryginał przy wybranym odpowiedniku zostaje `zamieniony`. Reszta bez zmian.
+import_zastosuj() {
+    awk -F '\t' -v OFS='\t' "$_IMPORT_AWK_PARY"'
+        END {
+            pary()
+            for (i = 1; i <= ile; i++) {
+                split(wiersz[i], p, "\t")
+                if (p[1] in para) {
+                    if (p[1] in wybrany) print p[1], p[2], "instaluj", p[5]
+                    else if (para[p[1]] in wybrany) print wiersz[i]
+                    else print p[1], p[2], "odznaczony", "-"
+                } else if ((p[1] in w_parze) && !(p[1] in wybrany)) print p[1], p[2], "odznaczony", "-"
+                else print wiersz[i]
+            }
+        }
+    ' "$1" -
+}
+
+# import_wybierz PLIK_ZRODEL [PLIK_ODPOWIEDZI]
+# Wybór źródła w parach zamiennik/oryginał (pkt 8–9 planu); wymaga lib/wybor.sh. Wyjście:
+# źródła po import_zastosuj. Bez par: źródła bez zmian, bez okna.
+# Z PLIK_ODPOWIEDZI (jak w wybor_z_odpowiedzi): bez okna; oba programy z pary to kod 1.
+# Bez whiptail (IMPORT_WHIPTAIL, domyślnie whiptail): ostrzeżenie i wybór domyślny.
+# W oknie oba programy z pary: komunikat i to samo okno z ostatnim wyborem, aż do skutku.
+# Anulowanie okna: kod 1, nic na wyjściu.
+import_wybierz() {
+    local zrodla="$1" odpowiedzi="${2:-}" pozycje wybrane kolizje kod=0
+    pozycje="$(mktemp)"
+    import_pary <"$zrodla" >"$pozycje"
+    if [ ! -s "$pozycje" ]; then
+        rm -f "$pozycje"
+        cat "$zrodla"
+        return 0
+    fi
+    if [ -n "$odpowiedzi" ]; then
+        wybrane="$(wybor_z_odpowiedzi "$pozycje" "$odpowiedzi")" || kod=1
+        kolizje="$(import_kolizje "$zrodla" <<<"${wybrane:-}")"
+        if [ "$kod" -eq 0 ] && [ -n "$kolizje" ]; then
+            printf 'migracja: w pliku odpowiedzi wybrano oba programy z pary:\n%s\n' "$kolizje" >&2
+            kod=1
+        fi
+    elif ! command -v "${IMPORT_WHIPTAIL:-whiptail}" >/dev/null; then
+        echo "migracja: brak programu whiptail (paczka libnewt): zostaje domyślny wybór źródeł." >&2
+        wybrane="$(awk -F '\t' '$4 == "ON" { print $2 }' "$pozycje")"
+    else
+        while :; do
+            wybrane="$(wybor_whiptail "$pozycje" "Zaznaczone = zainstalować. Z każdej pary wybierz jeden program
+albo żaden. Spacja zaznacza i odznacza, Enter zatwierdza.")" || {
+                kod=1
+                break
+            }
+            kolizje="$(import_kolizje "$zrodla" <<<"$wybrane")"
+            [ -n "$kolizje" ] || break
+            whiptail --title "Wybór źródła" --msgbox "Z każdej pary wybierz jeden program albo żaden:
+$kolizje" $(($(wc -l <<<"$kolizje") + 8)) 60
+            # Ponowne okno zaczyna od ostatniego wyboru.
+            awk -F '\t' -v OFS='\t' 'FILENAME == ARGV[1] { w[$1] = 1; next } { $4 = ($2 in w) ? "ON" : "OFF" } 1' \
+                <(printf '%s\n' "$wybrane") "$pozycje" >"$pozycje.nowe"
+            mv "$pozycje.nowe" "$pozycje"
+        done
+    fi
+    rm -f "$pozycje"
+    [ "$kod" -eq 0 ] || return "$kod"
+    import_zastosuj "$zrodla" <<<"$wybrane"
+}
+
 # import_raport KATALOG_EKSPORTU < wyjście import_zrodla
 # Podsumowanie dla człowieka: do zainstalowania (ze źródłem w nawiasie, w kolejności wejścia),
-# zamienniki (przy Flatpaku ostrzeżenie o danych w ~/.var/app), już są, brak repozytorium, brak źródła, a na końcu repozytoria dodatkowe ze starego systemu
+# zamienniki (przy Flatpaku ostrzeżenie o danych w ~/.var/app), już są, odznaczone, brak repozytorium, brak źródła, a na końcu repozytoria dodatkowe ze starego systemu
 # (repozytoria-dodatkowe.tsv) do ręcznego dodania. Puste grupy są pomijane.
 import_raport() {
     local katalog="$1"
@@ -218,6 +339,7 @@ import_raport() {
             nazwa[n] = $1 (($4 != "-" && $4 != "") ? " (" $4 ")" : "")
         }
         $3 == "juz_jest" { jest[++ile_jest] = $1 }
+        $3 == "odznaczony" { odzn[++ile_odzn] = $1 }
         $3 == "brak_repo" { brak_repo[++ile_repo] = $1 " (" $4 ")" }
         $3 == "brak_zrodla" { brak_zr[++ile_zr] = $1 (($4 != "-" && $4 != "") ? " (" $4 ")" : "") }
         function odstep() { if (bylo++) print "" }
@@ -259,6 +381,7 @@ import_raport() {
                 }
             }
             if (ile_jest) { odstep(); print "Już są (" ile_jest "):"; lista(jest, ile_jest) }
+            if (ile_odzn) { odstep(); print "Odznaczone (" ile_odzn ") – nie będą instalowane:"; lista(odzn, ile_odzn) }
             if (ile_repo) {
                 odstep()
                 print "Brak repozytorium (" ile_repo ") – włącz albo dodaj repozytorium, potem uruchom import ponownie:"
