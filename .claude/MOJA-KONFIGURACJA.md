@@ -10,5 +10,6 @@ Następny przegląd zasad (`/przeglad-zasad`): 2027-01-17.
 - Propozycje w `.claude/do-centrali/`: `bramka-sprawdzenie.md` (bramka woła `tests/sprawdz`), `izolacja-narzedzia-w-domu.md` (dodane 2026-12-17); `siec-aur.md` (ustawienie projektu: domena `aur.archlinux.org` w sieci izolacji, dodane 2026-12-17).
 - Start z centrali (formularz 2026-12-17): `CLAUDE.md` dostał `@HANDOVER.md`, nagłówek „Ten projekt”, „Granice pracy” i dodatki do ogólnych zasad (ogólne działają z osobistego `~/.claude/CLAUDE.md`, bez kopii). Commitowane pliki wzoru: `zbuduj` (zaślepka kontenera), `narzedzia/` (sprawdzanie stylów CSS w bramce), skille `nowy-projekt` i `aktualizuj-projekt`, `.claude/hooks/package.json`. `.gitignore`: wzorce sekretów i folderów roboczych.
 - Skille na prośbę (szkic, prototyp, drawing-board, user-roleplay, na-telefonie, przeglad-zasad, ocena-projektu): propozycja `.claude/do-centrali/skille-na-prosbe.md`; działa po „Wgraj do projektu” w edytorze centrali i restarcie. Włączenie na stałe: zmiana trybu praktyki w edytorze.
+- `CLAUDE.md`: pułapki o `run` w bats i pytaniach pacmana na stderr (dodane 2026-12-18).
 - Zdalne repo: prywatne `origin` na GitHubie (2026-12-18); `CLAUDE.md` każe przypominać o `git push` zamiast proponować kopię.
 - Formatowanie shfmt: włączone 2026-12-17 (`shfmt -i 4 -ci` w `tests/sprawdz`, zasada w `CLAUDE.md`, „Ten projekt”).
