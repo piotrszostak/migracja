@@ -17,6 +17,8 @@ Narzędzie w bashu do przenoszenia używanych programów i ustawień KDE między
 - Klawisze w jednym polu rozdziela znak `\x1f`, nie `|`, bo `Meta+|` to klawisz.
 
 ### Pułapki
+- W bats każde `run` (także `run ! grep`) nadpisuje `$output` i `$stderr`: sprawdzenia wyniku polecenia stawiaj przed nim.
+- `pacman` bez `--noconfirm` zadaje pytania na stderr: nie przekierowuj jego stderr tylko do pliku (użyj `tee`).
 - W bats `! komenda` w środku testu nigdy go nie oblewa: pisz `run ! …` albo `! komenda || false` (shellcheck SC2314).
 - Test wołający `pacman`/`flatpak`/`curl` piszesz dopiero, gdy atrapa jest w `tests/atrapy/`; bez niej poleci prawdziwa komenda.
 - W systemie brak domyślnego locale, więc awk liczy bajty zamiast znaków (`%-26s`, `length`): testy sprawdzające szerokość tekstu ustawiają `LC_ALL=C.UTF-8`.
