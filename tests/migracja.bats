@@ -276,11 +276,50 @@ przygotuj_nowy_system() {
     [[ "$output" == *"nie jest gotowym eksportem"* ]]
 }
 
-@test "import bez --na-sucho: instalacja jeszcze niegotowa, nic nie robi" {
+przygotuj_sudo() {
+    export ATRAPA_SUDO_KATALOG="$BATS_TEST_TMPDIR/atrapa-sudo"
+    mkdir -p "$ATRAPA_SUDO_KATALOG"
+}
+
+@test "import --odpowiedzi: aktualizacja, paczki z repo jedną transakcją, raport po instalacji" {
     przygotuj_nowy_system
-    run "$KATALOG_PROJEKTU/bin/migracja" import "$EKSPORT"
+    przygotuj_sudo
+    printf '@aktualizuj\n@kontynuuj-bez-repo\nfloorp\nbottles\n' >"$ODPOWIEDZI"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$(sed -n 1p "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -Syu --noconfirm' ]
+    [ "$(sed -n 2p "$ATRAPA_SUDO_KATALOG/wywolania")" = \
+        'pacman -S --needed --noconfirm extra/obsidian chaotic-aur/brave-bin cachyos-extra-v3/btop extra/htop extra/floorp extra/bottles' ]
+    [ "$(wc -l <"$ATRAPA_SUDO_KATALOG/wywolania")" -eq 2 ]
+    [[ "$output" == *"Zainstalowane (6):"* ]]
+    [[ "$output" == *"aurowa [AUR]: instalowanie z AUR jeszcze nieobsługiwane"* ]]
+    [[ "$output" != *"Do zainstalowania"* ]]
+    [[ "$stderr" != *"Próba bez instalowania"* ]]
+    run ! grep -q -- '--dbpath' "$ATRAPA_PACMAN_KATALOG/wywolania"
+}
+
+@test "import: okna aktualizacja, brak repozytorium, wybór źródła; pacman pyta sam" {
+    przygotuj_nowy_system
+    przygotuj_sudo
+    mv "$ATRAPA_WHIPTAIL_KATALOG/odpowiedz.2" "$ATRAPA_WHIPTAIL_KATALOG/odpowiedz.3"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import "$EKSPORT"
+    [ "$status" -eq 0 ]
+    grep -qx 'Aktualizacja systemu' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+    grep -qx 'Brak repozytorium' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.2"
+    grep -qx 'Wybór źródła (1/1)' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.3"
+    [ "$(sed -n 1p "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -Syu' ]
+    [[ "$(sed -n 2p "$ATRAPA_SUDO_KATALOG/wywolania")" == 'pacman -S --needed extra/obsidian '* ]]
+}
+
+@test "import: „Przerwij” w oknie aktualizacji – kod 1, bez sprawdzania źródeł i instalacji" {
+    przygotuj_nowy_system
+    przygotuj_sudo
+    touch "$ATRAPA_WHIPTAIL_KATALOG/anuluj.1"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import "$EKSPORT"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"--na-sucho"* ]]
+    [ -z "$output" ]
+    [ "$(wc -l <"$ATRAPA_WHIPTAIL_KATALOG/wywolania")" -eq 1 ]
+    [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
     [ ! -e "$ATRAPA_PACMAN_KATALOG/wywolania" ]
 }
 

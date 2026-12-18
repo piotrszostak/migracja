@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Migracja paczek i ustawień KDE między systemami na Archu (plan: docs/plan.md).
 # Tryb eksport: używanie programów, raport, wybór w whiptail i zapis katalogu eksportu
-# (format: README.md). Tryb import: rozpoznanie źródeł na nowym systemie (na razie --na-sucho).
+# (format: README.md). Tryb import: rozpoznanie źródeł na nowym systemie i instalacja paczek z repozytoriów.
 set -euo pipefail
 
 LIB="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib" && pwd)"
@@ -24,7 +24,7 @@ WERSJA_FORMATU=1
 
 uzycie() {
     echo "Użycie: migracja eksport [--odpowiedzi PLIK] KATALOG" >&2
-    echo "        migracja import --na-sucho [--odpowiedzi PLIK] KATALOG" >&2
+    echo "        migracja import [--na-sucho] [--odpowiedzi PLIK] KATALOG" >&2
     exit 2
 }
 
@@ -135,7 +135,7 @@ eksport() {
     echo "Eksport zapisany: $katalog. Wybrane programy: $(grep -vc "^#" "$katalog/wybor.txt")." >&2
 }
 
-# Import (pkt 8–13 planu). Na razie tylko próba bez instalowania.
+# Import (pkt 8–13 planu). Instaluje na razie tylko paczki z repozytoriów.
 import() {
     local katalog="" na_sucho=0 odpowiedzi="" tymczasowy baza_pacmana=""
     while [ "$#" -gt 0 ]; do
@@ -158,10 +158,6 @@ import() {
         esac
     done
     [ -n "$katalog" ] || uzycie
-    if [ "$na_sucho" -eq 0 ]; then
-        echo "migracja: instalowanie nie jest jeszcze gotowe; użyj --na-sucho." >&2
-        exit 1
-    fi
     import_sprawdz_eksport "$katalog" || exit 1
     if [ -n "$odpowiedzi" ] && [ ! -f "$odpowiedzi" ]; then
         echo "migracja: brak pliku odpowiedzi $odpowiedzi" >&2
@@ -170,13 +166,24 @@ import() {
     tymczasowy="$(mktemp -d)"
     # shellcheck disable=SC2064 # ścieżka ma być wstawiona teraz
     trap "rm -rf '$tymczasowy'" EXIT
-    baza_pacmana="$(import_baza_tymczasowa "$tymczasowy")" || baza_pacmana=""
+    if [ "$na_sucho" -eq 1 ]; then
+        baza_pacmana="$(import_baza_tymczasowa "$tymczasowy")" || baza_pacmana=""
+    else
+        import_aktualizuj "$odpowiedzi" || exit 1
+    fi
     echo "Sprawdzam, skąd zainstalować wybrane programy…" >&2
     import_zrodla "$katalog" "$baza_pacmana" >"$tymczasowy/zrodla"
     import_brak_repo "$tymczasowy/zrodla" "$odpowiedzi" || exit 1
     import_wybierz "$tymczasowy/zrodla" "$odpowiedzi" >"$tymczasowy/wybrane" || exit 1
-    echo "Próba bez instalowania: nic nie zostanie zmienione." >&2
-    import_raport "$katalog" <"$tymczasowy/wybrane"
+    if [ "$na_sucho" -eq 1 ]; then
+        echo "Próba bez instalowania: nic nie zostanie zmienione." >&2
+        import_raport "$katalog" <"$tymczasowy/wybrane"
+        return
+    fi
+    echo "Instaluję paczki z repozytoriów…" >&2
+    # W trybie --odpowiedzi pacman nie może czekać na odpowiedź (pkt 8 planu).
+    import_instaluj_repo "$tymczasowy/wybrane" ${odpowiedzi:+--noconfirm} | import_niegotowe >"$tymczasowy/po"
+    import_raport "$katalog" <"$tymczasowy/po"
 }
 
 if [ "$(id -u)" -eq 0 ]; then

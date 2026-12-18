@@ -369,8 +369,96 @@ Możesz też kontynuować bez nich – zostaną na liście końcowej."
     fi
 }
 
+# import_aktualizuj [PLIK_ODPOWIEDZI]
+# `sudo pacman -Syu` za zgodą, przed rozpoznaniem źródeł (pkt 8 planu: bez pełnej aktualizacji
+# nie wolno instalować). Okno tak/nie „Aktualizuj” / „Przerwij” (kod 1). Z PLIK_ODPOWIEDZI bez
+# okna: linia `@aktualizuj` to zgoda (pacman z --noconfirm), jej brak – kod 1 z podpowiedzią.
+# Bez whiptail (IMPORT_WHIPTAIL): zgodę daje się w pytaniu samego pacmana. Nieudana
+# aktualizacja: kod 1 z komunikatem.
+import_aktualizuj() {
+    local odpowiedzi="${1:-}" opcje=()
+    if [ -n "$odpowiedzi" ]; then
+        if ! awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, "") } $0 == "@aktualizuj" { jest = 1 } END { exit !jest }' \
+            "$odpowiedzi"; then
+            echo "migracja: import wymaga aktualizacji systemu (sudo pacman -Syu). Żeby się na nią zgodzić, dopisz do pliku odpowiedzi linię @aktualizuj." >&2
+            return 1
+        fi
+        opcje=(--noconfirm)
+    elif command -v "${IMPORT_WHIPTAIL:-whiptail}" >/dev/null; then
+        if ! whiptail --title "Aktualizacja systemu" --yes-button "Aktualizuj" --no-button "Przerwij" --yesno \
+            "Przed instalowaniem system musi być aktualny: instalacja nowych paczek bez pełnej aktualizacji może zepsuć system.
+
+Teraz zostanie uruchomione: sudo pacman -Syu" 12 70; then
+            echo "Import przerwany: bez aktualizacji systemu nic nie zostanie zainstalowane." >&2
+            return 1
+        fi
+    else
+        echo "migracja: brak programu whiptail; aktualizacja systemu (sudo pacman -Syu) – zgodę daj w pytaniu pacmana." >&2
+    fi
+    if ! sudo pacman -Syu "${opcje[@]}" >&2; then
+        echo "migracja: aktualizacja systemu nie powiodła się; import przerwany." >&2
+        return 1
+    fi
+}
+
+# import_instaluj_repo PLIK_ZRODEL [--noconfirm]
+# Instalacja paczek ze stanem `instaluj` i źródłem w repo (nie AUR, plik ani flatpak) jedną
+# transakcją `sudo pacman -S --needed repo/paczka...` (pkt 8 planu). Przy błędzie paczka po
+# paczce. Wyjście: PLIK_ZRODEL, w którym te paczki mają stan `zainstalowany` (uwaga bez zmian)
+# albo `nieudany` (uwaga: linie `error:` pacmana po „; ”, bez nich ostatnia linia). Wyjście
+# pacmana (pytania, postęp) idzie na stderr.
+import_instaluj_repo() {
+    local zrodla="$1" opcje=() cele=() nieudane=() cel blad
+    [ "${2:-}" != "--noconfirm" ] || opcje=(--noconfirm)
+    mapfile -t cele < <(awk -F '\t' '$3 == "instaluj" && $2 != "AUR" && $2 != "plik" && $2 != "flatpak" { print $2 "/" $1 }' "$zrodla")
+    if [ "${#cele[@]}" -gt 0 ]; then
+        blad="$(mktemp)"
+        if ! _import_pacman_s "$blad" "${opcje[@]}" "${cele[@]}"; then
+            echo "Instalacja wszystkich naraz nie powiodła się; instaluję paczka po paczce." >&2
+            for cel in "${cele[@]}"; do
+                _import_pacman_s "$blad" "${opcje[@]}" "$cel" ||
+                    nieudane+=("$cel"$'\t'"$(awk '
+                        { gsub(/\t/, " ") }
+                        NF { ostatnia = $0 }
+                        /^error:/ { bledy = (bledy == "") ? $0 : bledy "; " $0 }
+                        END { print (bledy != "") ? bledy : (ostatnia != "") ? ostatnia : "pacman zakończył się błędem" }
+                    ' "$blad")")
+            done
+        fi
+        rm -f "$blad"
+    fi
+    # Pierwszy plik ma zawsze co najmniej jedną linię (printf przy pustej liście daje pustą).
+    awk -F '\t' -v OFS='\t' '
+        NR == FNR { nieudany[$1] = $2; next }
+        $3 == "instaluj" && $2 != "AUR" && $2 != "plik" && $2 != "flatpak" {
+            cel = $2 "/" $1
+            if (cel in nieudany) { $3 = "nieudany"; $4 = nieudany[cel] } else $3 = "zainstalowany"
+        }
+        { print }
+    ' <(printf '%s\n' "${nieudane[@]}") "$zrodla"
+}
+
+# _import_pacman_s PLIK_BLEDOW ARGUMENTY...
+# `sudo pacman -S --needed ARGUMENTY`; stdout na stderr, stderr na ekran i do PLIK_BLEDOW.
+# Pułapka: bez --noconfirm pacman zadaje pytania na stderr, więc nie wolno go tylko przekierować.
+_import_pacman_s() {
+    local blad="$1" kod=0
+    shift
+    sudo pacman -S --needed "$@" >&2 2> >(tee "$blad" >&2) || kod=$?
+    wait "$!" # tee musi skończyć zapis, zanim plik zostanie przeczytany
+    return "$kod"
+}
+
+# import_niegotowe < wyjście import_zrodla
+# Źródła, których import jeszcze nie instaluje (AUR, plik, flatpak): stan `instaluj` zmienia
+# na `nieudany` z uwagą, żeby trafiły na listę końcową, a nie do „do zainstalowania”.
+import_niegotowe() {
+    awk -F '\t' -v OFS='\t' '$3 == "instaluj" { $3 = "nieudany"; $4 = "instalowanie z " $2 " jeszcze nieobsługiwane" } { print }'
+}
+
 # import_raport KATALOG_EKSPORTU < wyjście import_zrodla
 # Podsumowanie dla człowieka: do zainstalowania (ze źródłem w nawiasie, w kolejności wejścia),
+# zainstalowane, nie zainstalowane (z komunikatem),
 # zamienniki (przy Flatpaku ostrzeżenie o danych w ~/.var/app), już są, odznaczone, brak repozytorium, brak źródła, a na końcu repozytoria dodatkowe ze starego systemu
 # (repozytoria-dodatkowe.tsv) do ręcznego dodania. Puste grupy są pomijane.
 import_raport() {
@@ -390,6 +478,13 @@ import_raport() {
             if (length(nawias[n]) > szer) szer = length(nawias[n])
             nazwa[n] = $1 (($4 != "-" && $4 != "") ? " (" $4 ")" : "")
         }
+        $3 == "zainstalowany" {
+            n = ++ile_zainst
+            z_nawias[n] = "[" $2 "]"
+            if (length(z_nawias[n]) > z_szer) z_szer = length(z_nawias[n])
+            z_nazwa[n] = $1 (($4 != "-" && $4 != "") ? " (" $4 ")" : "")
+        }
+        $3 == "nieudany" { nieud[++ile_nieud] = $1 " [" $2 "]: " $4 }
         $3 == "juz_jest" { jest[++ile_jest] = $1 }
         $3 == "odznaczony" { odzn[++ile_odzn] = $1 }
         $3 == "brak_repo" { brak_repo[++ile_repo] = $1 " (" $4 ")" }
@@ -420,6 +515,16 @@ import_raport() {
                 odstep()
                 print "Do zainstalowania (" ile_inst "):"
                 for (i = 1; i <= ile_inst; i++) printf "  %-" szer "s %s\n", nawias[i], nazwa[i]
+            }
+            if (ile_zainst) {
+                odstep()
+                print "Zainstalowane (" ile_zainst "):"
+                for (i = 1; i <= ile_zainst; i++) printf "  %-" z_szer "s %s\n", z_nawias[i], z_nazwa[i]
+            }
+            if (ile_nieud) {
+                odstep()
+                print "Nie zainstalowano (" ile_nieud "):"
+                for (i = 1; i <= ile_nieud; i++) zawin(nieud[i], "  ")
             }
             if (ile_zam) {
                 odstep()

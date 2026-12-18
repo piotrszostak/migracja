@@ -15,7 +15,11 @@
 # danych (atrapa ma jedną bazę). `pacman -Sy` tylko z `--dbpath` (odświeżenie bazy w katalogu
 # tymczasowym): zakłada KATALOG/sync i kończy się kodem 0; bez `--dbpath` odmawia, bo ruszałby
 # systemową bazę.
-# `pacman -S --needed PACZKI...` (instalacja) tylko zapisuje wywołanie i kończy się kodem 0.
+#   Syu-blad    – gdy plik istnieje, `pacman -Syu` kończy się błędem
+#   S-bledy     – linie `<cel>\t<komunikat>`: `pacman -S` z którymkolwiek z tych celów wypisuje
+#                 `error: <komunikat>` dla każdego z nich i kończy się kodem 1 (cała transakcja)
+# `pacman -S --needed PACZKI...` (instalacja) i `pacman -Syu` (aktualizacja) tylko zapisują
+# wywołanie i kończą się kodem 0. `--noconfirm` jest przyjmowane w każdym miejscu.
 # Każda inna operacja: komunikat „atrapa pacman: odmawiam” i kod 1.
 set -euo pipefail
 
@@ -41,7 +45,7 @@ while [ "$#" -gt 0 ]; do
             [ "$#" -ge 2 ] || odmow "--logfile bez pliku"
             shift 2
             ;;
-        --disable-sandbox) shift ;;
+        --disable-sandbox | --noconfirm) shift ;;
         *)
             argumenty+=("$1")
             shift
@@ -107,6 +111,25 @@ case "${1:-}" in
         ;;
     -S)
         [ "${2:-}" = "--needed" ] && [ "$#" -ge 3 ] || odmow "$*"
+        shift 2
+        if [ -f "$katalog/S-bledy" ]; then
+            bledy=0
+            for cel in "$@"; do
+                komunikat="$(awk -F '\t' -v c="$cel" '$1 == c { print $2; exit }' "$katalog/S-bledy")"
+                if [ -n "$komunikat" ]; then
+                    echo "error: $komunikat" >&2
+                    bledy=1
+                fi
+            done
+            exit "$bledy"
+        fi
+        ;;
+    -Syu)
+        [ "$#" -eq 1 ] && [ -z "$dbpath" ] || odmow "$*"
+        if [ -e "$katalog/Syu-blad" ]; then
+            echo "error: failed to commit transaction (conflicting files)" >&2
+            exit 1
+        fi
         ;;
     -Sy)
         [ "$#" -eq 1 ] && [ -n "$dbpath" ] || odmow "-Sy bez --dbpath ($*)"

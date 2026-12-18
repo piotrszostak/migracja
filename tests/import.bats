@@ -410,3 +410,142 @@ przygotuj_whiptail() {
     grep -qx -- "-Sl --dbpath $BATS_TEST_TMPDIR/baza" "$ATRAPA_PACMAN_KATALOG/wywolania"
     grep -qx -- "-Q --dbpath $BATS_TEST_TMPDIR/baza" "$ATRAPA_PACMAN_KATALOG/wywolania"
 }
+
+# --- import_aktualizuj: sudo pacman -Syu za zgodą (pkt 8 planu) ---
+
+przygotuj_sudo() {
+    export ATRAPA_SUDO_KATALOG="$BATS_TEST_TMPDIR/atrapa-sudo"
+    mkdir -p "$ATRAPA_SUDO_KATALOG"
+}
+
+@test "import_aktualizuj: okno tak/nie, „Aktualizuj” woła sudo pacman -Syu" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    run --separate-stderr import_aktualizuj
+    [ "$status" -eq 0 ]
+    local argumenty="$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+    grep -qx -- '--yesno' "$argumenty"
+    grep -qx 'Aktualizacja systemu' "$argumenty"
+    [ "$(grep -A1 -x -- '--yes-button' "$argumenty" | tail -n 1)" = 'Aktualizuj' ]
+    [ "$(grep -A1 -x -- '--no-button' "$argumenty" | tail -n 1)" = 'Przerwij' ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -Syu' ]
+}
+
+@test "import_aktualizuj: „Przerwij” – kod 1, bez pacmana" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    touch "$ATRAPA_WHIPTAIL_KATALOG/anuluj.1"
+    run --separate-stderr import_aktualizuj
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"przerwany"* ]]
+    [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
+    [ ! -e "$ATRAPA_PACMAN_KATALOG/wywolania" ]
+}
+
+@test "import_aktualizuj: plik odpowiedzi z @aktualizuj – bez okna, pacman z --noconfirm" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    printf 'floorp\n @aktualizuj \n' >"$BATS_TEST_TMPDIR/odpowiedzi"
+    run --separate-stderr import_aktualizuj "$BATS_TEST_TMPDIR/odpowiedzi"
+    [ "$status" -eq 0 ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -Syu --noconfirm' ]
+}
+
+@test "import_aktualizuj: plik odpowiedzi bez @aktualizuj – kod 1 z podpowiedzią, bez pacmana" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    printf 'floorp\n' >"$BATS_TEST_TMPDIR/odpowiedzi"
+    run --separate-stderr import_aktualizuj "$BATS_TEST_TMPDIR/odpowiedzi"
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"@aktualizuj"* ]]
+    [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
+}
+
+@test "import_aktualizuj: nieudana aktualizacja – kod 1 z komunikatem" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    touch "$ATRAPA_PACMAN_KATALOG/Syu-blad"
+    run --separate-stderr import_aktualizuj
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"aktualizacja systemu nie powiodła się"* ]]
+}
+
+@test "import_aktualizuj: bez whiptail pyta sam pacman (bez --noconfirm)" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    export IMPORT_WHIPTAIL=brak-whiptail-w-atrapie
+    run --separate-stderr import_aktualizuj
+    [ "$status" -eq 0 ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -Syu' ]
+}
+
+# --- import_instaluj_repo: paczki z repo jedną transakcją (pkt 8 planu) ---
+
+@test "import_instaluj_repo: jedna transakcja repo/paczka tylko dla paczek z repo, stan zainstalowany" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    run --separate-stderr import_instaluj_repo "$ZRODLA"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = \
+        'pacman -S --needed extra/obsidian chaotic-aur/brave-bin cachyos-extra-v3/btop extra/htop extra/floorp extra/bottles' ]
+    diff <(printf '%s\n' "$output") <(sed -E \
+        's/^(obsidian|brave-bin|btop|htop|floorp|bottles)\t([^\t]*)\tinstaluj\t/\1\t\2\tzainstalowany\t/' "$ZRODLA")
+}
+
+@test "import_instaluj_repo: --noconfirm trafia do pacmana" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    printf 'htop\textra\tinstaluj\t-\n' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_instaluj_repo "$BATS_TEST_TMPDIR/zrodla" --noconfirm
+    [ "$status" -eq 0 ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -S --needed --noconfirm extra/htop' ]
+}
+
+@test "import_instaluj_repo: błąd transakcji – paczka po paczce, nieudana z komunikatem pacmana" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    printf '%s\n' $'obsidian\textra\tinstaluj\t-' $'htop\textra\tinstaluj\t-' $'btop\tcachyos-extra-v3\tinstaluj\t-' \
+        >"$BATS_TEST_TMPDIR/zrodla"
+    printf 'extra/htop\tfailed to commit transaction (conflicting files)\n' >"$ATRAPA_PACMAN_KATALOG/S-bledy"
+    run --separate-stderr import_instaluj_repo "$BATS_TEST_TMPDIR/zrodla"
+    [ "$status" -eq 0 ]
+    [ "$(wc -l <"$ATRAPA_SUDO_KATALOG/wywolania")" -eq 4 ]
+    grep -qx 'pacman -S --needed extra/htop' "$ATRAPA_SUDO_KATALOG/wywolania"
+    [ "$output" = "$(printf '%s\n' $'obsidian\textra\tzainstalowany\t-' \
+        $'htop\textra\tnieudany\terror: failed to commit transaction (conflicting files)' \
+        $'btop\tcachyos-extra-v3\tzainstalowany\t-')" ]
+}
+
+@test "import_instaluj_repo: bez paczek z repo nie woła pacmana, źródła bez zmian" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    printf '%s\n' $'aurowa\tAUR\tinstaluj\t-' $'firefox\t-\tjuz_jest\t-' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_instaluj_repo "$BATS_TEST_TMPDIR/zrodla"
+    [ "$status" -eq 0 ]
+    [ "$output" = "$(cat "$BATS_TEST_TMPDIR/zrodla")" ]
+    [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
+}
+
+# --- import_niegotowe i raport po instalacji ---
+
+@test "import_niegotowe: źródła spoza repo jeszcze nieobsługiwane trafiają do nieudanych" {
+    printf '%s\n' $'aurowa\tAUR\tinstaluj\t-' $'moja\tplik\tinstaluj\tmoja.pkg' \
+        $'com.brave.Browser\tflatpak\tinstaluj\tflathub/user' $'htop\textra\tzainstalowany\t-' >"$BATS_TEST_TMPDIR/zrodla"
+    run import_niegotowe <"$BATS_TEST_TMPDIR/zrodla"
+    [ "$status" -eq 0 ]
+    [ "$output" = "$(printf '%s\n' $'aurowa\tAUR\tnieudany\tinstalowanie z AUR jeszcze nieobsługiwane' \
+        $'moja\tplik\tnieudany\tinstalowanie z plik jeszcze nieobsługiwane' \
+        $'com.brave.Browser\tflatpak\tnieudany\tinstalowanie z flatpak jeszcze nieobsługiwane' \
+        $'htop\textra\tzainstalowany\t-')" ]
+}
+
+@test "import_raport: zainstalowane ze źródłem i nieudane z komunikatem" {
+    printf '%s\n' $'htop\textra\tzainstalowany\t-' $'btop\tcachyos-extra-v3\tzainstalowany\t-' \
+        $'obsidian\textra\tnieudany\terror: conflicting files' >"$BATS_TEST_TMPDIR/zrodla"
+    run import_raport "$EKSPORT" <"$BATS_TEST_TMPDIR/zrodla"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *$'Zainstalowane (2):\n  [extra]            htop\n  [cachyos-extra-v3] btop\n'* ]]
+    [[ "$output" == *$'Nie zainstalowano (1):\n  obsidian [extra]: error: conflicting files'* ]]
+}

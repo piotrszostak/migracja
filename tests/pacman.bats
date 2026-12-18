@@ -110,7 +110,7 @@ floorp	extra,cachyos-v3" ]
 
 @test "atrapa pacman: odmawia każdej innej operacji z kodem 1" {
     local argumenty
-    for argumenty in "-S floorp" "-Sy" "-Syu" "-R bash" "-U plik.pkg.tar.zst" "-Qi bash" "-Sl extra"; do
+    for argumenty in "-S floorp" "-Sy" "-Syu floorp" "-R bash" "-U plik.pkg.tar.zst" "-Qi bash" "-Sl extra"; do
         # shellcheck disable=SC2086
         run pacman $argumenty
         [ "$status" -eq 1 ]
