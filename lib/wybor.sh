@@ -100,7 +100,8 @@ Data = ostatnie użycie (brak = nie wiadomo).}"
 # wybor_z_odpowiedzi PLIK_POZYCJI PLIK_ODPOWIEDZI
 # PLIK_POZYCJI: wyjście wybor_pozycje.
 # PLIK_ODPOWIEDZI: zapisany wybór, jedno id w linii; puste linie i linie od „#” pomijane,
-#   spacje i tabulatory na brzegach obcinane.
+#   spacje i tabulatory na brzegach obcinane. Linie od „@” to polecenia dla innych kroków
+#   (np. @kontynuuj-bez-repo w imporcie) – też pomijane.
 # Wyjście: wybrane id istniejące w pozycjach, w kolejności pozycji, bez powtórzeń.
 # Id spoza pozycji: ostrzeżenie na stderr (każde raz), bez błędu. Brak pliku: kod 1.
 wybor_z_odpowiedzi() {
@@ -116,7 +117,7 @@ wybor_z_odpowiedzi() {
         {
             id = $0
             sub(/^[ \t]+/, "", id); sub(/[ \t]+$/, "", id)
-            if (id == "" || id ~ /^#/) next
+            if (id == "" || id ~ /^[#@]/) next
             if (id in jest) wybrane[id] = 1
             else if (!(id in ostrzezone)) {
                 ostrzezone[id] = 1

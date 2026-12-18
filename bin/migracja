@@ -173,6 +173,7 @@ import() {
     baza_pacmana="$(import_baza_tymczasowa "$tymczasowy")" || baza_pacmana=""
     echo "Sprawdzam, skąd zainstalować wybrane programy…" >&2
     import_zrodla "$katalog" "$baza_pacmana" >"$tymczasowy/zrodla"
+    import_brak_repo "$tymczasowy/zrodla" "$odpowiedzi" || exit 1
     import_wybierz "$tymczasowy/zrodla" "$odpowiedzi" >"$tymczasowy/wybrane" || exit 1
     echo "Próba bez instalowania: nic nie zostanie zmienione." >&2
     import_raport "$katalog" <"$tymczasowy/wybrane"

@@ -195,6 +195,15 @@ rozmiar() { sed -n '6,8p' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.$1" | paste -sd ' 
     [ "$(grep -c 'inny' <<<"$stderr")" -eq 1 ]
 }
 
+@test "wybor_z_odpowiedzi: linie od „@” to polecenia dla innych kroków – pomijane bez ostrzeżenia" {
+    pozycje_przyklad >"$BATS_TEST_TMPDIR/pozycje"
+    printf '@kontynuuj-bez-repo\n  @inne\nfloorp\n' >"$BATS_TEST_TMPDIR/odpowiedzi"
+    run --separate-stderr wybor_z_odpowiedzi "$BATS_TEST_TMPDIR/pozycje" "$BATS_TEST_TMPDIR/odpowiedzi"
+    [ "$status" -eq 0 ]
+    [ "$output" = "floorp" ]
+    [ -z "$stderr" ]
+}
+
 @test "wybor_z_odpowiedzi: brak pliku odpowiedzi to kod 1 z komunikatem" {
     pozycje_przyklad >"$BATS_TEST_TMPDIR/pozycje"
     run --separate-stderr wybor_z_odpowiedzi "$BATS_TEST_TMPDIR/pozycje" "$BATS_TEST_TMPDIR/nie-ma"

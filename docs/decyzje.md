@@ -107,3 +107,7 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 - **Okno tylko z parami zamiennik/oryginał** (decyzja użytkownika). Powód: programy wybrano już w eksporcie; krótkie okno. Odrzucone: pełna lista do instalacji (~200 pozycji).
 - *Założenia agenta:* oba z pary zaznaczone → komunikat i to samo okno z ostatnim wyborem; niezaznaczone z pary mają stan `odznaczony` i własną grupę w raporcie; okno działa też w `--na-sucho`; bez whiptail w próbie zostaje wybór domyślny z ostrzeżeniem (próba nie doinstalowuje libnewt); `--odpowiedzi` dla importu jak w eksporcie, oba z pary w pliku → błąd; wiersz `zamieniony` ma piąte pole z uwagą oryginału (np. zdalne źródło Flatpaka).
 - Edytor centrali: propozycje `siec-aur.md` i `skille-na-prosbe.md` pominięte przez użytkownika.
+
+## 2026-12-18 — krok 4: zatrzymanie przy „brak repo”
+- Okno tak/nie „Kontynuuj bez nich” / „Przerwij” według pkt 8 planu, przed oknem par (zanim padnie propozycja źródła).
+- *Założenia agenta:* lista „<repo>: <paczki>”, paczki z tym samym zestawem repo w jednej linii, kilka repo przez „albo”; po „Przerwij” lista i polecenie także na stderr; w `--odpowiedzi` decyzja to linia `@kontynuuj-bez-repo`, bez niej import się zatrzymuje (bezpieczniej niż ciche pominięcie); linie od `@` to polecenia, `wybor_z_odpowiedzi` je pomija (także w eksporcie); bez whiptail ostrzeżenie z listą i dalej bez tych paczek – jak przy oknie par. Odrzucone: osobny plik odpowiedzi na decyzje (więcej opcji wiersza poleceń).

@@ -27,6 +27,14 @@ Próba bez instalowania: dla każdego wybranego programu ustala źródło na now
 z eksportu) i wypisuje, co i skąd zostałoby zainstalowane, co już jest, czemu brakuje
 repozytorium i czego nie ma skąd wziąć. Instalowanie jeszcze nie jest gotowe.
 
+Gdy jakiś program jest tylko w repozytorium, którego nowy system nie ma (np. wyłączony
+`multilib`), import najpierw pokazuje okno z listą repozytoriów i programów: „Przerwij” (włącz
+albo dodaj repozytorium i uruchom import ponownie) albo „Kontynuuj bez nich” (zostaną na liście
+końcowej). Potem okno wyboru źródła dla par zamiennik z repo / oryginał z AUR albo Flatpaka.
+
+`--odpowiedzi PLIK` zamiast okienek czyta wybór źródła z pliku (id programów, jedno w linii).
+Linia `@kontynuuj-bez-repo` oznacza „Kontynuuj bez nich”; bez niej import się zatrzyma.
+
 ## Katalog eksportu – format w wersji 1
 
 Wszystkie pliki to zwykły tekst w UTF-8. Pliki `.tsv` mają pola rozdzielone tabulatorem;

@@ -317,6 +317,58 @@ $kolizje" $(($(wc -l <<<"$kolizje") + 8)) 60
     import_zastosuj "$zrodla" <<<"$wybrane"
 }
 
+# import_brak_repo PLIK_ZRODEL [PLIK_ODPOWIEDZI]
+# Zatrzymanie przy paczkach `brak_repo` (pkt 8 planu), zanim padnie propozycja źródła. Bez
+# takich paczek: kod 0 bez okna. Inaczej okno tak/nie z listą „<repo>: <paczki>” (paczki
+# z tym samym zestawem repo w jednej linii, kilka repo przez „albo”) i przyciskami
+# „Kontynuuj bez nich” (kod 0; paczki zostają w raporcie) i „Przerwij” (kod 1, lista
+# i polecenie na stderr). Z PLIK_ODPOWIEDZI bez okna: linia `@kontynuuj-bez-repo` to kod 0,
+# jej brak – kod 1 z podpowiedzią. Bez whiptail (IMPORT_WHIPTAIL): ostrzeżenie z listą, kod 0.
+import_brak_repo() {
+    local zrodla="$1" odpowiedzi="${2:-}" lista tekst wiersze kolumny wysokosc
+    lista="$(awk -F '\t' '
+        $3 == "brak_repo" {
+            k = $4
+            gsub(/,/, " albo ", k)
+            if (!(k in paczki)) { kol[++ile] = k; paczki[k] = $1 } else paczki[k] = paczki[k] ", " $1
+        }
+        END { for (i = 1; i <= ile; i++) print "  " kol[i] ": " paczki[kol[i]] }
+    ' "$zrodla")"
+    [ -n "$lista" ] || return 0
+    local polecenie="Włącz albo dodaj repozytorium w /etc/pacman.conf, potem uruchom import ponownie."
+    if [ -n "$odpowiedzi" ]; then
+        awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, "") } $0 == "@kontynuuj-bez-repo" { jest = 1 } END { exit !jest }' \
+            "$odpowiedzi" && return 0
+        printf 'migracja: tych programów nie ma w repozytoriach nowego systemu:\n%s\n%s\nŻeby kontynuować bez nich, dopisz do pliku odpowiedzi linię @kontynuuj-bez-repo.\n' \
+            "$lista" "$polecenie" >&2
+        return 1
+    fi
+    if ! command -v "${IMPORT_WHIPTAIL:-whiptail}" >/dev/null; then
+        printf 'migracja: brak programu whiptail (paczka libnewt); tych programów nie ma w repozytoriach nowego systemu, kontynuuję bez nich:\n%s\n' \
+            "$lista" >&2
+        return 0
+    fi
+    tekst="Tych programów nie ma w repozytoriach tego systemu:
+
+$lista
+
+$polecenie
+Możesz też kontynuować bez nich – zostaną na liście końcowej."
+    wiersze="$(tput lines 2>/dev/null)" || wiersze=""
+    kolumny="$(tput cols 2>/dev/null)" || kolumny=""
+    [[ "$wiersze" =~ ^[0-9]+$ ]] || wiersze=24
+    [[ "$kolumny" =~ ^[0-9]+$ ]] || kolumny=80
+    wysokosc=$(($(wc -l <<<"$tekst") + 7))
+    [ "$wysokosc" -le $((wiersze - 2)) ] || wysokosc=$((wiersze - 2))
+    [ "$kolumny" -le 84 ] || kolumny=84
+    if ! whiptail --title "Brak repozytorium" --scrolltext --yes-button "Kontynuuj bez nich" \
+        --no-button "Przerwij" --yesno "$tekst" "$wysokosc" $((kolumny - 4)); then
+        printf 'Import przerwany. Tych programów nie ma w repozytoriach nowego systemu:\n%s\n%s\n' \
+            "$lista" "$polecenie" >&2
+        return 1
+    fi
+}
+
 # import_raport KATALOG_EKSPORTU < wyjście import_zrodla
 # Podsumowanie dla człowieka: do zainstalowania (ze źródłem w nawiasie, w kolejności wejścia),
 # zamienniki (przy Flatpaku ostrzeżenie o danych w ~/.var/app), już są, odznaczone, brak repozytorium, brak źródła, a na końcu repozytoria dodatkowe ze starego systemu

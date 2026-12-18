@@ -327,6 +327,83 @@ przygotuj_whiptail() {
     [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
 }
 
+# --- import_brak_repo: zatrzymanie, gdy nowy system nie ma repozytorium paczki ---
+
+@test "import_brak_repo: bez paczek z brakiem repo nie otwiera okna, kod 0" {
+    przygotuj_whiptail
+    printf 'obsidian\textra\tinstaluj\t-\n' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_brak_repo "$BATS_TEST_TMPDIR/zrodla"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    [ -z "$stderr" ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+}
+
+@test "import_brak_repo: okno tak/nie z repozytoriami i paczkami, „Kontynuuj bez nich” to kod 0" {
+    przygotuj_whiptail
+    run --separate-stderr import_brak_repo "$ZRODLA"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    [ "$(wc -l <"$ATRAPA_WHIPTAIL_KATALOG/wywolania")" -eq 1 ]
+    local argumenty="$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+    grep -qx -- '--yesno' "$argumenty"
+    grep -qx 'Brak repozytorium' "$argumenty"
+    [ "$(grep -A1 -x -- '--yes-button' "$argumenty" | tail -n 1)" = 'Kontynuuj bez nich' ]
+    [ "$(grep -A1 -x -- '--no-button' "$argumenty" | tail -n 1)" = 'Przerwij' ]
+    grep -q 'multilib: steam' "$argumenty"
+    grep -q 'endeavouros: eos-narzedzie' "$argumenty"
+    grep -q 'uruchom import ponownie' "$argumenty"
+}
+
+@test "import_brak_repo: paczki z tych samych repozytoriów w jednej linii, kilka repo przez „albo”" {
+    przygotuj_whiptail
+    printf '%s\n' $'steam\t-\tbrak_repo\tmultilib' $'wine\t-\tbrak_repo\tmultilib' \
+        $'cos\t-\tbrak_repo\tmultilib,chaotic-aur' $'obsidian\textra\tinstaluj\t-' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_brak_repo "$BATS_TEST_TMPDIR/zrodla"
+    [ "$status" -eq 0 ]
+    grep -q 'multilib: steam, wine' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+    grep -q 'multilib albo chaotic-aur: cos' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+    run ! grep -q 'obsidian' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+}
+
+@test "import_brak_repo: „Przerwij” – kod 1, lista i polecenie na stderr" {
+    przygotuj_whiptail
+    touch "$ATRAPA_WHIPTAIL_KATALOG/anuluj.1"
+    run --separate-stderr import_brak_repo "$ZRODLA"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"multilib: steam"* ]]
+    [[ "$stderr" == *"uruchom import ponownie"* ]]
+}
+
+@test "import_brak_repo: plik odpowiedzi z @kontynuuj-bez-repo – kod 0 bez okna" {
+    przygotuj_whiptail
+    printf 'floorp\n  @kontynuuj-bez-repo  \n' >"$BATS_TEST_TMPDIR/odpowiedzi"
+    run --separate-stderr import_brak_repo "$ZRODLA" "$BATS_TEST_TMPDIR/odpowiedzi"
+    [ "$status" -eq 0 ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+}
+
+@test "import_brak_repo: plik odpowiedzi bez @kontynuuj-bez-repo – kod 1 z podpowiedzią" {
+    przygotuj_whiptail
+    printf 'floorp\n# @kontynuuj-bez-repo\n' >"$BATS_TEST_TMPDIR/odpowiedzi"
+    run --separate-stderr import_brak_repo "$ZRODLA" "$BATS_TEST_TMPDIR/odpowiedzi"
+    [ "$status" -eq 1 ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+    [[ "$stderr" == *"multilib: steam"* ]]
+    [[ "$stderr" == *"@kontynuuj-bez-repo"* ]]
+}
+
+@test "import_brak_repo: bez whiptail ostrzeżenie z listą i dalej bez tych paczek" {
+    przygotuj_whiptail
+    export IMPORT_WHIPTAIL=brak-whiptail-w-atrapie
+    run --separate-stderr import_brak_repo "$ZRODLA"
+    [ "$status" -eq 0 ]
+    [[ "$stderr" == *"multilib: steam"* ]]
+    [[ "$stderr" == *"bez nich"* ]]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+}
+
 @test "import_zrodla: z podaną bazą pyta pacmana o nią" {
     run --separate-stderr import_zrodla "$EKSPORT" "$BATS_TEST_TMPDIR/baza"
     [ "$status" -eq 0 ]
