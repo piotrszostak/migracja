@@ -33,7 +33,7 @@ Ogólne zasady są w osobistym `~/.claude/CLAUDE.md`; tu tylko dodatki projektu 
 - Plan przed zmianą kilku miejsc ma też punkt „Podagenci: które kroki równolegle”. Moje „ok” na plan to wyraźna prośba o podagentów z tego punktu.
 - Pod koniec kroku usuwasz własne pliki robocze (szkice, makiety po wyborze, stare kopie i wersje) i wymieniasz je w raporcie.
 - Moje zasady i skille w tym projekcie (wygrywa z zasadą osobistą o `~/.claude/`): trafiają do tego projektu (`CLAUDE.md`, `.claude/skills/`), nigdy do `~/.claude/`. Zasadę, skill albo ustawienie przydatne też innym projektom zapisujesz jako propozycję `.claude/do-centrali/<krótka-nazwa>.md` (nagłówek między `---`: `rodzaj: zasada|skill|ustawienie`, `cel: wzór|ogólne|projekt`, `dlaczego:`; pod nim treść albo fragment JSON) i mówisz o niej w raporcie. Każdą zmianę wpisz do mapy `.claude/MOJA-KONFIGURACJA.md`.
-- Zaproponuj w porę także: kopię w prywatnym repozytorium (projekt nie ma zdalnego repo), gdy przybywa pracy do stracenia.
+- Kopia: prywatne repozytorium `origin` na GitHubie. Po commitach przypomnij jednym zdaniem o `git push` (wysyłam ja).
 
 # Praca z kodem
 
