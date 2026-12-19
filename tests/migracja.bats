@@ -281,7 +281,7 @@ przygotuj_sudo() {
     mkdir -p "$ATRAPA_SUDO_KATALOG" "$ATRAPA_YAY_KATALOG"
 }
 
-@test "import --odpowiedzi: aktualizacja, paczki z repo jedną transakcją, raport po instalacji" {
+@test "import --odpowiedzi: aktualizacja, repo jedną transakcją, AUR, plik, Flatpak, raport po instalacji" {
     przygotuj_nowy_system
     przygotuj_sudo
     printf '@aktualizuj\n@kontynuuj-bez-repo\nfloorp\nbottles\n' >"$ODPOWIEDZI"
@@ -290,11 +290,18 @@ przygotuj_sudo() {
     [ "$(sed -n 1p "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -Syu --noconfirm' ]
     [ "$(sed -n 2p "$ATRAPA_SUDO_KATALOG/wywolania")" = \
         'pacman -S --needed --noconfirm extra/obsidian chaotic-aur/brave-bin cachyos-extra-v3/btop extra/htop extra/floorp extra/bottles' ]
-    [ "$(wc -l <"$ATRAPA_SUDO_KATALOG/wywolania")" -eq 2 ]
+    [ "$(sed -n 3p "$ATRAPA_SUDO_KATALOG/wywolania")" = \
+        "pacman -U --needed --noconfirm $EKSPORT/paczki/moja-1.0-1-x86_64.pkg.tar.zst" ]
+    [ "$(wc -l <"$ATRAPA_SUDO_KATALOG/wywolania")" -eq 3 ]
     [ "$(cat "$ATRAPA_YAY_KATALOG/wywolania")" = 'yay -S --needed --aur --noconfirm aurowa usunieta' ]
-    [[ "$output" == *"Zainstalowane (8):"* ]]
-    [[ "$output" == *"moja [plik]: instalowanie z plik jeszcze nieobsługiwane"* ]]
+    grep -qx 'remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/' "$ATRAPA_FLATPAK_KATALOG/wywolania"
+    grep -qx 'install --user -y flathub com.brave.Browser' "$ATRAPA_FLATPAK_KATALOG/wywolania"
+    [[ "$output" == *"Zainstalowane (10):"* ]]
+    [[ "$output" == *"[plik]             moja"* ]]
+    [[ "$output" == *"[flatpak]          com.brave.Browser (flathub/user)"* ]]
+    [[ "$output" != *"Nie zainstalowano"* ]]
     [[ "$output" != *"Do zainstalowania"* ]]
+    [[ "$stderr" == *"Import zakończony."* ]]
     [[ "$stderr" != *"Próba bez instalowania"* ]]
     run ! grep -q -- '--dbpath' "$ATRAPA_PACMAN_KATALOG/wywolania"
 }

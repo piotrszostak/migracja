@@ -16,10 +16,12 @@
 # tymczasowym): zakłada KATALOG/sync i kończy się kodem 0; bez `--dbpath` odmawia, bo ruszałby
 # systemową bazę.
 #   Syu-blad    – gdy plik istnieje, `pacman -Syu` kończy się błędem
-#   S-bledy     – linie `<cel>\t<komunikat>`: `pacman -S` z którymkolwiek z tych celów wypisuje
-#                 `error: <komunikat>` dla każdego z nich i kończy się kodem 1 (cała transakcja)
-# `pacman -S --needed PACZKI...` (instalacja) i `pacman -Syu` (aktualizacja) tylko zapisują
-# wywołanie i kończą się kodem 0. `--noconfirm` jest przyjmowane w każdym miejscu.
+#   S-bledy     – linie `<cel>\t<komunikat>`: `pacman -S` albo `-U` z którymkolwiek z tych celów
+#                 wypisuje `error: <komunikat>` dla każdego z nich i kończy się kodem 1 (cała
+#                 transakcja)
+# `pacman -S --needed PACZKI...`, `pacman -U --needed PLIKI...` (pliki muszą istnieć) i
+# `pacman -Syu` (aktualizacja) tylko zapisują wywołanie i kończą się kodem 0. `--noconfirm`
+# jest przyjmowane w każdym miejscu.
 # Każda inna operacja: komunikat „atrapa pacman: odmawiam” i kod 1.
 set -euo pipefail
 
@@ -109,8 +111,13 @@ case "${1:-}" in
             exit "$bledy"
         fi
         ;;
-    -S)
+    -S | -U)
         [ "${2:-}" = "--needed" ] && [ "$#" -ge 3 ] || odmow "$*"
+        if [ "$1" = "-U" ]; then
+            for cel in "${@:3}"; do
+                [ -f "$cel" ] || odmow "brak pliku paczki $cel"
+            done
+        fi
         shift 2
         if [ -f "$katalog/S-bledy" ]; then
             bledy=0

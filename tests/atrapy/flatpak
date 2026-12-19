@@ -6,6 +6,11 @@
 #   lista-surowa – wyjście dla `flatpak list --columns=application,version,branch,installation,origin`
 #   zdalne       – wyjście dla `flatpak remotes --columns=name,url,options`
 #   wywolania    – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
+#   remote-add-blad – gdy plik istnieje, `remote-add` kończy się błędem (brak sieci)
+#   install-bledy   – linie `<id>\t<komunikat>`: `install` tego id wypisuje `error: <komunikat>`
+#                     i kończy się kodem 1
+# `remote-add --if-not-exists --user|--system NAZWA ADRES` i
+# `install --user|--system [-y] ŹRÓDŁO ID` tylko zapisują wywołanie i kończą się kodem 0.
 # Brak pliku z danymi (poza `lista`) = puste wyjście, jak flatpak bez aplikacji.
 # Każda inna operacja: komunikat „atrapa flatpak: odmawiam” i kod 1.
 set -euo pipefail
@@ -28,5 +33,24 @@ case "$*" in
     "list --app --columns=application,installation,origin") wypisz_jesli_jest aplikacje ;;
     "list --columns=application,version,branch,installation,origin") wypisz_jesli_jest lista-surowa ;;
     "remotes --columns=name,url,options") wypisz_jesli_jest zdalne ;;
+    "remote-add --if-not-exists --user "* | "remote-add --if-not-exists --system "*)
+        [ "$#" -eq 5 ] || odmow "$*"
+        if [ -e "$katalog/remote-add-blad" ]; then
+            echo "error: Unable to load summary from remote $4: Could not resolve hostname" >&2
+            exit 1
+        fi
+        ;;
+    "install --user "* | "install --system "*)
+        shift 2
+        [ "${1:-}" != "-y" ] || shift
+        [ "$#" -eq 2 ] || odmow "install $*"
+        komunikat=""
+        [ ! -f "$katalog/install-bledy" ] ||
+            komunikat="$(awk -F '\t' -v id="$2" '$1 == id { print $2; exit }' "$katalog/install-bledy")"
+        if [ -n "$komunikat" ]; then
+            echo "error: $komunikat" >&2
+            exit 1
+        fi
+        ;;
     *) odmow "$*" ;;
 esac

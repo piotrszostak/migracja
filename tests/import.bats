@@ -528,18 +528,51 @@ przygotuj_sudo() {
     [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
 }
 
-# --- import_niegotowe i raport po instalacji ---
+# --- import_instaluj_pliki: paczki „brak źródła” z pliku w eksporcie (pkt 10 planu) ---
 
-@test "import_niegotowe: źródła spoza repo jeszcze nieobsługiwane trafiają do nieudanych" {
-    printf '%s\n' $'aurowa\tAUR\tinstaluj\t-' $'moja\tplik\tinstaluj\tmoja.pkg' \
-        $'com.brave.Browser\tflatpak\tinstaluj\tflathub/user' $'htop\textra\tzainstalowany\t-' >"$BATS_TEST_TMPDIR/zrodla"
-    run import_niegotowe <"$BATS_TEST_TMPDIR/zrodla"
+@test "import_instaluj_pliki: jedna transakcja pacman -U z plikami z paczki/, stan zainstalowany" {
+    przygotuj_sudo
+    run --separate-stderr import_instaluj_pliki "$PRZYKLADY/import/oczekiwane-zrodla.tsv" "$EKSPORT"
     [ "$status" -eq 0 ]
-    [ "$output" = "$(printf '%s\n' $'aurowa\tAUR\tnieudany\tinstalowanie z AUR jeszcze nieobsługiwane' \
-        $'moja\tplik\tnieudany\tinstalowanie z plik jeszcze nieobsługiwane' \
-        $'com.brave.Browser\tflatpak\tnieudany\tinstalowanie z flatpak jeszcze nieobsługiwane' \
-        $'htop\textra\tzainstalowany\t-')" ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = \
+        "pacman -U --needed $EKSPORT/paczki/moja-1.0-1-x86_64.pkg.tar.zst" ]
+    diff <(printf '%s\n' "$output") <(sed -E \
+        's/^moja\tplik\tinstaluj\t/moja\tplik\tzainstalowany\t/' "$PRZYKLADY/import/oczekiwane-zrodla.tsv")
 }
+
+@test "import_instaluj_pliki: --noconfirm trafia do pacmana" {
+    przygotuj_sudo
+    printf 'moja\tplik\tinstaluj\tmoja-1.0-1-x86_64.pkg.tar.zst\n' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_instaluj_pliki "$BATS_TEST_TMPDIR/zrodla" "$EKSPORT" --noconfirm
+    [ "$status" -eq 0 ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = \
+        "pacman -U --needed --noconfirm $EKSPORT/paczki/moja-1.0-1-x86_64.pkg.tar.zst" ]
+}
+
+@test "import_instaluj_pliki: błąd transakcji – plik po pliku, nieudany z komunikatem pacmana" {
+    przygotuj_sudo
+    touch "$EKSPORT/paczki/druga-2-1-x86_64.pkg.tar.zst"
+    printf '%s\n' $'moja\tplik\tinstaluj\tmoja-1.0-1-x86_64.pkg.tar.zst' \
+        $'druga\tplik\tinstaluj\tdruga-2-1-x86_64.pkg.tar.zst' >"$BATS_TEST_TMPDIR/zrodla"
+    printf '%s\tcould not satisfy dependencies\n' "$EKSPORT/paczki/druga-2-1-x86_64.pkg.tar.zst" \
+        >"$ATRAPA_PACMAN_KATALOG/S-bledy"
+    run --separate-stderr import_instaluj_pliki "$BATS_TEST_TMPDIR/zrodla" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$(wc -l <"$ATRAPA_SUDO_KATALOG/wywolania")" -eq 3 ]
+    [ "$output" = "$(printf '%s\n' $'moja\tplik\tzainstalowany\tmoja-1.0-1-x86_64.pkg.tar.zst' \
+        $'druga\tplik\tnieudany\terror: could not satisfy dependencies')" ]
+}
+
+@test "import_instaluj_pliki: bez paczek z pliku nie woła pacmana, źródła bez zmian" {
+    przygotuj_sudo
+    printf '%s\n' $'htop\textra\tinstaluj\t-' $'firefox\t-\tjuz_jest\t-' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_instaluj_pliki "$BATS_TEST_TMPDIR/zrodla" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$output" = "$(cat "$BATS_TEST_TMPDIR/zrodla")" ]
+    [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
+}
+
+# --- raport po instalacji ---
 
 @test "import_raport: zainstalowane ze źródłem i nieudane z komunikatem" {
     printf '%s\n' $'htop\textra\tzainstalowany\t-' $'btop\tcachyos-extra-v3\tzainstalowany\t-' \
@@ -732,4 +765,105 @@ przygotuj_aur() {
     [ "$output" = "$(printf '%s\n' $'aurowa\tAUR\tnieudany\tbrak pomocnika AUR (yay albo paru)' \
         $'htop\textra\tzainstalowany\t-')" ]
     [ ! -e "$ATRAPA_YAY_KATALOG/wywolania" ]
+}
+
+# --- import_instaluj_flatpak: Flatpaki z dodaniem brakującego źródła (pkt 11 planu) ---
+
+# Dwa Flatpaki użytkownika z flathub i jeden systemowy; paczka z repo bez zmian.
+przygotuj_flatpaki() {
+    printf '%s\n' $'com.brave.Browser\tflatpak\tinstaluj\tflathub/user' \
+        $'org.kde.kdenlive\tflatpak\tinstaluj\tflathub/user' \
+        $'org.gimp.GIMP\tflatpak\tinstaluj\tflathub/system' \
+        $'htop\textra\tzainstalowany\t-' >"$BATS_TEST_TMPDIR/zrodla"
+}
+
+@test "import_instaluj_flatpak: źródła już są – po jednym install z rodzajem instalacji, stan zainstalowany" {
+    przygotuj_flatpaki
+    printf '%s\n' $'flathub\thttps://dl.flathub.org/repo/\tuser' $'flathub\thttps://dl.flathub.org/repo/\tsystem' \
+        >"$ATRAPA_FLATPAK_KATALOG/zdalne"
+    run --separate-stderr import_instaluj_flatpak "$BATS_TEST_TMPDIR/zrodla" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$(grep -v '^remotes ' "$ATRAPA_FLATPAK_KATALOG/wywolania")" = "$(printf '%s\n' \
+        'install --user flathub com.brave.Browser' 'install --user flathub org.kde.kdenlive' \
+        'install --system flathub org.gimp.GIMP')" ]
+    [ "$output" = "$(printf '%s\n' $'com.brave.Browser\tflatpak\tzainstalowany\tflathub/user' \
+        $'org.kde.kdenlive\tflatpak\tzainstalowany\tflathub/user' \
+        $'org.gimp.GIMP\tflatpak\tzainstalowany\tflathub/system' $'htop\textra\tzainstalowany\t-')" ]
+}
+
+@test "import_instaluj_flatpak: brakujące źródło dodaje raz, z adresem z eksportu; z --noconfirm install -y" {
+    przygotuj_flatpaki
+    printf 'flathub\thttps://dl.flathub.org/repo/\tsystem\n' >"$ATRAPA_FLATPAK_KATALOG/zdalne"
+    run --separate-stderr import_instaluj_flatpak "$BATS_TEST_TMPDIR/zrodla" "$EKSPORT" --noconfirm
+    [ "$status" -eq 0 ]
+    [ "$(grep -v '^remotes ' "$ATRAPA_FLATPAK_KATALOG/wywolania")" = "$(printf '%s\n' \
+        'remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/' \
+        'install --user -y flathub com.brave.Browser' 'install --user -y flathub org.kde.kdenlive' \
+        'install --system -y flathub org.gimp.GIMP')" ]
+    [[ "$output" == *$'org.kde.kdenlive\tflatpak\tzainstalowany\tflathub/user'* ]]
+}
+
+@test "import_instaluj_flatpak: nieudane dodanie źródła – jego Flatpaki nieudane z komunikatem, reszta dalej" {
+    przygotuj_flatpaki
+    printf 'flathub\thttps://dl.flathub.org/repo/\tsystem\n' >"$ATRAPA_FLATPAK_KATALOG/zdalne"
+    touch "$ATRAPA_FLATPAK_KATALOG/remote-add-blad"
+    run --separate-stderr import_instaluj_flatpak "$BATS_TEST_TMPDIR/zrodla" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$(grep -c '^remote-add ' "$ATRAPA_FLATPAK_KATALOG/wywolania")" -eq 1 ]
+    [[ "$output" == *$'com.brave.Browser\tflatpak\tnieudany\tnie udało się dodać źródła flathub (user): error: Unable to load summary from remote flathub: Could not resolve hostname'* ]]
+    [[ "$output" == *$'org.kde.kdenlive\tflatpak\tnieudany\tnie udało się dodać źródła flathub (user)'* ]]
+    [[ "$output" == *$'org.gimp.GIMP\tflatpak\tzainstalowany\tflathub/system'* ]]
+    run ! grep -q '^install --user' "$ATRAPA_FLATPAK_KATALOG/wywolania"
+}
+
+@test "import_instaluj_flatpak: źródła brak w eksporcie albo nieznane – nieudany z uwagą, bez remote-add" {
+    printf '%s\n' $'com.example.App\tflatpak\tinstaluj\tinne/user' $'com.example.Bez\tflatpak\tinstaluj\t-' \
+        >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_instaluj_flatpak "$BATS_TEST_TMPDIR/zrodla" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$output" = "$(printf '%s\n' \
+        $'com.example.App\tflatpak\tnieudany\tbrak adresu źródła inne (user) w eksporcie' \
+        $'com.example.Bez\tflatpak\tnieudany\tnieznane źródło Flatpaka')" ]
+    run ! grep -q '^remote-add \|^install ' "$ATRAPA_FLATPAK_KATALOG/wywolania"
+}
+
+@test "import_instaluj_flatpak: błąd instalacji jednego – nieudany z komunikatem flatpaka" {
+    przygotuj_flatpaki
+    printf '%s\n' $'flathub\thttps://dl.flathub.org/repo/\tuser' $'flathub\thttps://dl.flathub.org/repo/\tsystem' \
+        >"$ATRAPA_FLATPAK_KATALOG/zdalne"
+    printf 'org.kde.kdenlive\tNo remote refs found for org.kde.kdenlive\n' >"$ATRAPA_FLATPAK_KATALOG/install-bledy"
+    run --separate-stderr import_instaluj_flatpak "$BATS_TEST_TMPDIR/zrodla" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *$'org.kde.kdenlive\tflatpak\tnieudany\terror: No remote refs found for org.kde.kdenlive'* ]]
+    [[ "$output" == *$'com.brave.Browser\tflatpak\tzainstalowany\t'* ]]
+}
+
+@test "import_instaluj_flatpak: bez programu flatpak – Flatpaki nieudane z podpowiedzią" {
+    przygotuj_flatpaki
+    export ZRODLA_FLATPAK=brak-flatpak
+    run --separate-stderr import_instaluj_flatpak "$BATS_TEST_TMPDIR/zrodla" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *$'com.brave.Browser\tflatpak\tnieudany\tbrak programu flatpak: zainstaluj paczkę flatpak i uruchom import ponownie'* ]]
+    [[ "$output" == *$'htop\textra\tzainstalowany\t-'* ]]
+}
+
+@test "import_instaluj_flatpak: bez Flatpaków nie woła flatpaka, źródła bez zmian" {
+    printf '%s\n' $'htop\textra\tinstaluj\t-' $'firefox\t-\tjuz_jest\t-' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_instaluj_flatpak "$BATS_TEST_TMPDIR/zrodla" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$output" = "$(cat "$BATS_TEST_TMPDIR/zrodla")" ]
+    [ ! -e "$ATRAPA_FLATPAK_KATALOG/wywolania" ]
+}
+
+# --- lista końcowa: dane Flatpaka na nowym systemie (pkt 9, 12 planu) ---
+
+@test "import_raport: zamieniony Flatpak z istniejącym ~/.var/app/<id> – ostrzeżenie na końcu listy" {
+    mkdir -p "$HOME/.var/app/com.usebottles.bottles"
+    printf '%s\n' $'com.usebottles.bottles\tflatpak\tzamieniony\tbottles\tflathub/user' \
+        $'bottles\textra\tzainstalowany\tzamiennik za com.usebottles.bottles' \
+        $'com.obs.Studio\tflatpak\tzamieniony\tobs-studio\tflathub/user' \
+        $'obs-studio\textra\tzainstalowany\tzamiennik za com.obs.Studio' >"$BATS_TEST_TMPDIR/zrodla"
+    run import_raport "$EKSPORT" <"$BATS_TEST_TMPDIR/zrodla"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *$'Dane Flatpaka na tym systemie (1) – paczka ich nie użyje, przenieś je ręcznie:\n  ~/.var/app/com.usebottles.bottles → bottles' ]]
 }

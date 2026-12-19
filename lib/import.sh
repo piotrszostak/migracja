@@ -533,12 +533,7 @@ _import_instaluj() {
             echo "Instalacja wszystkich naraz nie powiodła się; instaluję paczka po paczce." >&2
             for cel in "${cele[@]}"; do
                 _import_z_bledami "$blad" "$@" "$cel" ||
-                    nieudane+=("$cel"$'\t'"$(awk '
-                        { gsub(/\t/, " "); sub(/^[ ]+/, "") }
-                        NF { ostatnia = $0 }
-                        /(^|[ ])error:/ { bledy = (bledy == "") ? $0 : bledy "; " $0 }
-                        END { print (bledy != "") ? bledy : (ostatnia != "") ? ostatnia : "instalacja zakończyła się błędem" }
-                    ' "$blad")")
+                    nieudane+=("$cel"$'\t'"$(_import_blad "$blad")")
             done
         fi
         rm -f "$blad"
@@ -554,14 +549,27 @@ _import_instaluj() {
 }
 
 # Funkcja awk cel(): cel instalacji wiersza źródeł dla rodzaju z `-v rodzaj=` albo "".
+# Rodzaj `plik:KATALOG` daje ścieżkę KATALOG/<nazwa pliku z uwagi>.
 # shellcheck disable=SC2016 # to program awk, $ nie jest rozwijane przez basha
 _IMPORT_AWK_CEL='
     function cel() {
         if ($3 != "instaluj") return ""
         if (rodzaj == "AUR") return ($2 == "AUR") ? $1 : ""
+        if (rodzaj ~ /^plik:/) return ($2 == "plik") ? substr(rodzaj, 6) "/" $4 : ""
         return ($2 != "AUR" && $2 != "plik" && $2 != "flatpak") ? $2 "/" $1 : ""
     }
 '
+
+# _import_blad PLIK_BLEDOW
+# Komunikat błędu z wyjścia komendy: linie z `error:` po „; ”, bez nich ostatnia niepusta linia.
+_import_blad() {
+    awk '
+        { gsub(/\t/, " "); sub(/^[ ]+/, "") }
+        NF { ostatnia = $0 }
+        /(^|[ ])error:/ { bledy = (bledy == "") ? $0 : bledy "; " $0 }
+        END { print (bledy != "") ? bledy : (ostatnia != "") ? ostatnia : "instalacja zakończyła się błędem" }
+    ' "$1"
+}
 
 # _import_z_bledami PLIK_BLEDOW KOMENDA...
 # KOMENDA ze stdout na stderr, a stderr na ekran i do PLIK_BLEDOW.
@@ -575,18 +583,90 @@ _import_z_bledami() {
     return "$kod"
 }
 
-# import_niegotowe < wyjście import_zrodla
-# Źródła, których import jeszcze nie instaluje (plik, flatpak): stan `instaluj` zmienia
-# na `nieudany` z uwagą, żeby trafiły na listę końcową, a nie do „do zainstalowania”.
-import_niegotowe() {
-    awk -F '\t' -v OFS='\t' '$3 == "instaluj" { $3 = "nieudany"; $4 = "instalowanie z " $2 " jeszcze nieobsługiwane" } { print }'
+# import_instaluj_pliki PLIK_ZRODEL KATALOG_EKSPORTU [--noconfirm]
+# Paczki ze stanem `instaluj` i źródłem `plik` (pkt 10 planu): jedną transakcją
+# `sudo pacman -U --needed KATALOG_EKSPORTU/paczki/<plik>...`, przy błędzie plik po pliku.
+# Wyjście jak import_instaluj_repo.
+import_instaluj_pliki() {
+    local opcje=()
+    [ "${3:-}" != "--noconfirm" ] || opcje=(--noconfirm)
+    _import_instaluj "$1" "plik:$2/paczki" sudo pacman -U --needed "${opcje[@]}"
+}
+
+# import_instaluj_flatpak PLIK_ZRODEL KATALOG_EKSPORTU [--noconfirm]
+# Flatpaki ze stanem `instaluj` (uwaga `<źródło>/<system|user>`, pkt 11 planu): brakujące zdalne
+# źródło dodaje raz (`flatpak remote-add --if-not-exists --<rodzaj> NAZWA ADRES`, adres
+# z KATALOG_EKSPORTU/zrodla-flatpak.tsv), potem każdy Flatpak osobno
+# `flatpak install --<rodzaj> [-y] ŹRÓDŁO ID`. Wyjście jak import_instaluj_repo; nieudany
+# dostaje komunikat flatpaka albo powód (brak programu flatpak, nieznane źródło, brak adresu
+# w eksporcie, nieudane dodanie źródła). Bez Flatpaków: PLIK_ZRODEL bez zmian.
+import_instaluj_flatpak() {
+    local zrodla="$1" katalog="$2" tak=() flatpak="${ZRODLA_FLATPAK:-flatpak}"
+    [ "${3:-}" != "--noconfirm" ] || tak=(-y)
+    if ! awk -F '\t' '$3 == "instaluj" && $2 == "flatpak" { jest = 1 } END { exit !jest }' "$zrodla"; then
+        cat "$zrodla"
+        return 0
+    fi
+    if ! _zrodla_jest_flatpak; then
+        awk -F '\t' -v OFS='\t' '$3 == "instaluj" && $2 == "flatpak" {
+            $3 = "nieudany"; $4 = "brak programu flatpak: zainstaluj paczkę flatpak i uruchom import ponownie"
+        } { print }' "$zrodla"
+        return 0
+    fi
+    echo "Instaluję Flatpaki…" >&2
+    local -A jest=() adres=() blad_zrodla=()
+    local nazwa url rodzaj id zr stan uwaga reszta blad wynik
+    while IFS=$'\t' read -r nazwa url rodzaj; do
+        [ -z "$nazwa" ] || jest["$nazwa/$rodzaj"]=1
+    done < <(zrodla_flatpak_zdalne)
+    if [ -f "$katalog/zrodla-flatpak.tsv" ]; then
+        while IFS=$'\t' read -r nazwa url rodzaj; do
+            [[ -z "$nazwa" || "$nazwa" == "#"* ]] || adres["$nazwa/$rodzaj"]="$url"
+        done <"$katalog/zrodla-flatpak.tsv"
+    fi
+    blad="$(mktemp)"
+    # Źródła na deskryptorze 3: flatpak pyta na stdin i nie może zjeść tych linii.
+    while IFS=$'\t' read -r -u 3 id zr stan uwaga reszta; do
+        wynik="$uwaga"
+        if [ "$stan" = "instaluj" ] && [ "$zr" = "flatpak" ]; then
+            nazwa="${uwaga%/*}"
+            rodzaj="${uwaga##*/}"
+            stan="nieudany"
+            if [ "$uwaga" = "-" ] || [ "$nazwa" = "$uwaga" ] || [[ "$rodzaj" != system && "$rodzaj" != user ]]; then
+                wynik="nieznane źródło Flatpaka"
+            elif [ -n "${blad_zrodla[$uwaga]:-}" ]; then
+                wynik="${blad_zrodla[$uwaga]}"
+            elif [ -z "${jest[$uwaga]:-}" ] && [ -z "${adres[$uwaga]:-}" ]; then
+                wynik="brak adresu źródła $nazwa ($rodzaj) w eksporcie"
+            elif [ -z "${jest[$uwaga]:-}" ] &&
+                ! _import_z_bledami "$blad" "$flatpak" remote-add --if-not-exists "--$rodzaj" "$nazwa" "${adres[$uwaga]}"; then
+                blad_zrodla["$uwaga"]="nie udało się dodać źródła $nazwa ($rodzaj): $(_import_blad "$blad")"
+                wynik="${blad_zrodla[$uwaga]}"
+            else
+                jest["$uwaga"]=1
+                if _import_z_bledami "$blad" "$flatpak" install "--$rodzaj" "${tak[@]}" "$nazwa" "$id"; then
+                    stan="zainstalowany"
+                else
+                    wynik="$(_import_blad "$blad")"
+                fi
+            fi
+        fi
+        if [ -n "$reszta" ]; then
+            printf '%s\t%s\t%s\t%s\t%s\n' "$id" "$zr" "$stan" "$wynik" "$reszta"
+        else
+            printf '%s\t%s\t%s\t%s\n' "$id" "$zr" "$stan" "$wynik"
+        fi
+    done 3<"$zrodla"
+    rm -f "$blad"
 }
 
 # import_raport KATALOG_EKSPORTU < wyjście import_zrodla
 # Podsumowanie dla człowieka: do zainstalowania (ze źródłem w nawiasie, w kolejności wejścia),
 # zainstalowane, nie zainstalowane (z komunikatem),
-# zamienniki (przy Flatpaku ostrzeżenie o danych w ~/.var/app), już są, odznaczone, brak repozytorium, brak źródła, a na końcu repozytoria dodatkowe ze starego systemu
-# (repozytoria-dodatkowe.tsv) do ręcznego dodania. Puste grupy są pomijane.
+# zamienniki (przy Flatpaku ostrzeżenie o danych w ~/.var/app), już są, odznaczone, brak
+# repozytorium, brak źródła, repozytoria dodatkowe ze starego systemu (repozytoria-dodatkowe.tsv)
+# do ręcznego dodania, a na końcu zamienione Flatpaki, których dane są już w ~/.var/app na tym
+# systemie (pkt 9 i 12 planu). Puste grupy są pomijane.
 import_raport() {
     local katalog="$1"
     awk -F '\t' '
@@ -595,9 +675,11 @@ import_raport() {
             dodatkowe[++ile_dod] = $1 "  " $2
             next
         }
+        FILENAME == ARGV[2] { if ($0 != "") var_app[$0] = 1; next }
         NF < 3 { next }
         { stan[$1] = $3; zrodlo[$1] = $2 }
         $3 == "zamieniony" { n = ++ile_zam; zam[n] = $1; zam_zr[n] = $2; zam_na[n] = $4 }
+        $3 == "zamieniony" && $2 == "flatpak" && ($1 in var_app) { dane[++ile_dane] = "~/.var/app/" $1 " → " $4 }
         $3 == "instaluj" {
             n = ++ile_inst
             nawias[n] = "[" $2 "]"
@@ -680,6 +762,17 @@ import_raport() {
                 print "Repozytoria dodatkowe ze starego systemu (do ręcznego dodania w pacman.conf):"
                 for (i = 1; i <= ile_dod; i++) print "  " dodatkowe[i]
             }
+            if (ile_dane) {
+                odstep()
+                print "Dane Flatpaka na tym systemie (" ile_dane ") – paczka ich nie użyje, przenieś je ręcznie:"
+                for (i = 1; i <= ile_dane; i++) print "  " dane[i]
+            }
         }
-    ' "$katalog/repozytoria-dodatkowe.tsv" -
+    ' "$katalog/repozytoria-dodatkowe.tsv" <(_import_var_app) -
+}
+
+# _import_var_app
+# Nazwy katalogów w ~/.var/app (dane Flatpaków na tym systemie), jedna w linii.
+_import_var_app() {
+    [ ! -d "$HOME/.var/app" ] || find "$HOME/.var/app" -mindepth 1 -maxdepth 1 -type d -printf '%f\n'
 }

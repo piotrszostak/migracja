@@ -135,7 +135,7 @@ eksport() {
     echo "Eksport zapisany: $katalog. Wybrane programy: $(grep -vc "^#" "$katalog/wybor.txt")." >&2
 }
 
-# Import (pkt 8–13 planu). Instaluje na razie paczki z repozytoriów i z AUR.
+# Import (pkt 8–13 planu): paczki z repozytoriów, z AUR, z plików eksportu i Flatpaki.
 import() {
     local katalog="" na_sucho=0 odpowiedzi="" tymczasowy baza_pacmana=""
     while [ "$#" -gt 0 ]; do
@@ -183,7 +183,10 @@ import() {
     echo "Instaluję paczki z repozytoriów…" >&2
     # W trybie --odpowiedzi pacman nie może czekać na odpowiedź (pkt 8 planu).
     import_instaluj_repo "$tymczasowy/wybrane" ${odpowiedzi:+--noconfirm} >"$tymczasowy/po-repo"
-    import_instaluj_aur "$tymczasowy/po-repo" "$tymczasowy" "$odpowiedzi" | import_niegotowe >"$tymczasowy/po"
+    import_instaluj_aur "$tymczasowy/po-repo" "$tymczasowy" "$odpowiedzi" >"$tymczasowy/po-aur"
+    import_instaluj_pliki "$tymczasowy/po-aur" "$katalog" ${odpowiedzi:+--noconfirm} >"$tymczasowy/po-pliki"
+    import_instaluj_flatpak "$tymczasowy/po-pliki" "$katalog" ${odpowiedzi:+--noconfirm} >"$tymczasowy/po"
+    echo "Import zakończony." >&2
     import_raport "$katalog" <"$tymczasowy/po"
 }
 
