@@ -34,6 +34,12 @@ końcowej). Potem okno wyboru źródła dla par zamiennik z repo / oryginał z A
 
 `--odpowiedzi PLIK` zamiast okienek czyta wybór źródła z pliku (id programów, jedno w linii).
 Linia `@kontynuuj-bez-repo` oznacza „Kontynuuj bez nich”; bez niej import się zatrzyma.
+Bez `--na-sucho` linia `@aktualizuj` to zgoda na `sudo pacman -Syu`, a `@zbuduj-yay` – na
+budowę yay z AUR, gdy na nowym systemie nie ma yay ani paru, także w repozytoriach.
+
+Import bez `--na-sucho` instaluje już paczki z repozytoriów i z AUR (przez yay albo paru;
+gdy ich nie ma, najpierw instaluje yay z repozytorium albo buduje go z AUR po pokazaniu
+przepisu PKGBUILD). Paczki z pliku i Flatpaki trafiają na razie na listę „Nie zainstalowano”.
 
 ## Katalog eksportu – format w wersji 1
 

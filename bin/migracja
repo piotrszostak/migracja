@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Migracja paczek i ustawień KDE między systemami na Archu (plan: docs/plan.md).
 # Tryb eksport: używanie programów, raport, wybór w whiptail i zapis katalogu eksportu
-# (format: README.md). Tryb import: rozpoznanie źródeł na nowym systemie i instalacja paczek z repozytoriów.
+# (format: README.md). Tryb import: rozpoznanie źródeł na nowym systemie i instalacja paczek z repozytoriów i AUR.
 set -euo pipefail
 
 LIB="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib" && pwd)"
@@ -135,7 +135,7 @@ eksport() {
     echo "Eksport zapisany: $katalog. Wybrane programy: $(grep -vc "^#" "$katalog/wybor.txt")." >&2
 }
 
-# Import (pkt 8–13 planu). Instaluje na razie tylko paczki z repozytoriów.
+# Import (pkt 8–13 planu). Instaluje na razie paczki z repozytoriów i z AUR.
 import() {
     local katalog="" na_sucho=0 odpowiedzi="" tymczasowy baza_pacmana=""
     while [ "$#" -gt 0 ]; do
@@ -182,7 +182,8 @@ import() {
     fi
     echo "Instaluję paczki z repozytoriów…" >&2
     # W trybie --odpowiedzi pacman nie może czekać na odpowiedź (pkt 8 planu).
-    import_instaluj_repo "$tymczasowy/wybrane" ${odpowiedzi:+--noconfirm} | import_niegotowe >"$tymczasowy/po"
+    import_instaluj_repo "$tymczasowy/wybrane" ${odpowiedzi:+--noconfirm} >"$tymczasowy/po-repo"
+    import_instaluj_aur "$tymczasowy/po-repo" "$tymczasowy" "$odpowiedzi" | import_niegotowe >"$tymczasowy/po"
     import_raport "$katalog" <"$tymczasowy/po"
 }
 

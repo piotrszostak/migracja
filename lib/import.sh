@@ -305,7 +305,7 @@ albo żaden. Spacja zaznacza i odznacza, Enter zatwierdza.")" || {
             kolizje="$(import_kolizje "$zrodla" <<<"$wybrane")"
             [ -n "$kolizje" ] || break
             whiptail --title "Wybór źródła" --msgbox "Z każdej pary wybierz jeden program albo żaden:
-$kolizje" $(($(wc -l <<<"$kolizje") + 8)) 60
+$kolizje" $(($(wc -l <<<"$kolizje") + 8)) 60 >&2 # stdout tej funkcji to wynik
             # Ponowne okno zaczyna od ostatniego wyboru.
             awk -F '\t' -v OFS='\t' 'FILENAME == ARGV[1] { w[$1] = 1; next } { $4 = ($2 in w) ? "ON" : "OFF" } 1' \
                 <(printf '%s\n' "$wybrane") "$pozycje" >"$pozycje.nowe"
@@ -325,7 +325,7 @@ $kolizje" $(($(wc -l <<<"$kolizje") + 8)) 60
 # i polecenie na stderr). Z PLIK_ODPOWIEDZI bez okna: linia `@kontynuuj-bez-repo` to kod 0,
 # jej brak – kod 1 z podpowiedzią. Bez whiptail (IMPORT_WHIPTAIL): ostrzeżenie z listą, kod 0.
 import_brak_repo() {
-    local zrodla="$1" odpowiedzi="${2:-}" lista tekst wiersze kolumny wysokosc
+    local zrodla="$1" odpowiedzi="${2:-}" lista tekst rozmiar
     lista="$(awk -F '\t' '
         $3 == "brak_repo" {
             k = $4
@@ -337,8 +337,7 @@ import_brak_repo() {
     [ -n "$lista" ] || return 0
     local polecenie="Włącz albo dodaj repozytorium w /etc/pacman.conf, potem uruchom import ponownie."
     if [ -n "$odpowiedzi" ]; then
-        awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, "") } $0 == "@kontynuuj-bez-repo" { jest = 1 } END { exit !jest }' \
-            "$odpowiedzi" && return 0
+        _import_jest_odpowiedz "$odpowiedzi" @kontynuuj-bez-repo && return 0
         printf 'migracja: tych programów nie ma w repozytoriach nowego systemu:\n%s\n%s\nŻeby kontynuować bez nich, dopisz do pliku odpowiedzi linię @kontynuuj-bez-repo.\n' \
             "$lista" "$polecenie" >&2
         return 1
@@ -354,15 +353,10 @@ $lista
 
 $polecenie
 Możesz też kontynuować bez nich – zostaną na liście końcowej."
-    wiersze="$(tput lines 2>/dev/null)" || wiersze=""
-    kolumny="$(tput cols 2>/dev/null)" || kolumny=""
-    [[ "$wiersze" =~ ^[0-9]+$ ]] || wiersze=24
-    [[ "$kolumny" =~ ^[0-9]+$ ]] || kolumny=80
-    wysokosc=$(($(wc -l <<<"$tekst") + 7))
-    [ "$wysokosc" -le $((wiersze - 2)) ] || wysokosc=$((wiersze - 2))
-    [ "$kolumny" -le 84 ] || kolumny=84
+    rozmiar="$(_import_rozmiar_okna "$tekst")"
+    # shellcheck disable=SC2086 # rozmiar to dwie liczby: wysokość i szerokość
     if ! whiptail --title "Brak repozytorium" --scrolltext --yes-button "Kontynuuj bez nich" \
-        --no-button "Przerwij" --yesno "$tekst" "$wysokosc" $((kolumny - 4)); then
+        --no-button "Przerwij" --yesno "$tekst" $rozmiar; then
         printf 'Import przerwany. Tych programów nie ma w repozytoriach nowego systemu:\n%s\n%s\n' \
             "$lista" "$polecenie" >&2
         return 1
@@ -378,8 +372,7 @@ Możesz też kontynuować bez nich – zostaną na liście końcowej."
 import_aktualizuj() {
     local odpowiedzi="${1:-}" opcje=()
     if [ -n "$odpowiedzi" ]; then
-        if ! awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, "") } $0 == "@aktualizuj" { jest = 1 } END { exit !jest }' \
-            "$odpowiedzi"; then
+        if ! _import_jest_odpowiedz "$odpowiedzi" @aktualizuj; then
             echo "migracja: import wymaga aktualizacji systemu (sudo pacman -Syu). Żeby się na nią zgodzić, dopisz do pliku odpowiedzi linię @aktualizuj." >&2
             return 1
         fi
@@ -408,49 +401,182 @@ Teraz zostanie uruchomione: sudo pacman -Syu" 12 70; then
 # albo `nieudany` (uwaga: linie `error:` pacmana po „; ”, bez nich ostatnia linia). Wyjście
 # pacmana (pytania, postęp) idzie na stderr.
 import_instaluj_repo() {
-    local zrodla="$1" opcje=() cele=() nieudane=() cel blad
+    local opcje=()
     [ "${2:-}" != "--noconfirm" ] || opcje=(--noconfirm)
-    mapfile -t cele < <(awk -F '\t' '$3 == "instaluj" && $2 != "AUR" && $2 != "plik" && $2 != "flatpak" { print $2 "/" $1 }' "$zrodla")
+    _import_instaluj "$1" repo sudo pacman -S --needed "${opcje[@]}"
+}
+
+# import_instaluj_aur PLIK_ZRODEL KATALOG_ROBOCZY [PLIK_ODPOWIEDZI]
+# Paczki ze stanem `instaluj` i źródłem `AUR`: pomocnikiem z import_pomocnik_aur jedną
+# transakcją `<pomocnik> -S --needed --aur paczka...` (z PLIK_ODPOWIEDZI także --noconfirm),
+# przy błędzie paczka po paczce. Wyjście jak import_instaluj_repo. Bez pomocnika wszystkie
+# dostają stan `nieudany` z uwagą „brak pomocnika AUR (yay albo paru)”. Bez paczek z AUR:
+# PLIK_ZRODEL bez zmian, bez szukania pomocnika.
+import_instaluj_aur() {
+    local zrodla="$1" roboczy="$2" odpowiedzi="${3:-}" pomocnik opcje=()
+    if ! awk -F '\t' '$3 == "instaluj" && $2 == "AUR" { jest = 1 } END { exit !jest }' "$zrodla"; then
+        cat "$zrodla"
+        return 0
+    fi
+    [ -z "$odpowiedzi" ] || opcje=(--noconfirm)
+    if ! pomocnik="$(import_pomocnik_aur "$roboczy" "$odpowiedzi")"; then
+        awk -F '\t' -v OFS='\t' '$3 == "instaluj" && $2 == "AUR" { $3 = "nieudany"; $4 = "brak pomocnika AUR (yay albo paru)" } { print }' \
+            "$zrodla"
+        return 0
+    fi
+    echo "Instaluję paczki z AUR ($pomocnik)…" >&2
+    _import_instaluj "$zrodla" AUR "$pomocnik" -S --needed --aur "${opcje[@]}"
+}
+
+# import_pomocnik_aur KATALOG_ROBOCZY [PLIK_ODPOWIEDZI]
+# Nazwa pomocnika AUR na stdout (pkt 10 planu). Kolejno: zainstalowany yay albo paru (nazwy do
+# szukania: IMPORT_POMOCNICY_AUR, domyślnie „yay paru”); yay, a bez niego paru z najlepszego
+# repozytorium (`sudo pacman -S --needed repo/nazwa`); budowa yay-bin z AUR w KATALOG_ROBOCZY:
+# `sudo pacman -S --needed git base-devel`, `git clone`, okno z PKGBUILD „Zbuduj” / „Pomiń AUR”,
+# `makepkg -si --needed`. Z PLIK_ODPOWIEDZI: bez okna, budowa tylko z linią `@zbuduj-yay`
+# (sprawdzaną przed instalowaniem czegokolwiek), pacman i makepkg z --noconfirm. Bez whiptail
+# (IMPORT_WHIPTAIL): PKGBUILD na stderr, zgodę daje się w pytaniu makepkg. Bez pomocnika: kod 1
+# z komunikatem.
+import_pomocnik_aur() {
+    local roboczy="$1" odpowiedzi="${2:-}" nazwa repo opcje=() pkgbuild tekst rozmiar
+    for nazwa in ${IMPORT_POMOCNICY_AUR:-yay paru}; do
+        if command -v "$nazwa" >/dev/null; then
+            printf '%s\n' "$nazwa"
+            return 0
+        fi
+    done
+    [ -z "$odpowiedzi" ] || opcje=(--noconfirm)
+    repo="$(awk -v kolejnosc="$(pacman_repozytoria "${MIGRACJA_ROOT:-}/etc/pacman.conf")" "$_IMPORT_AWK_REPO"'
+        END {
+            if ((r = najlepsze_repo("yay")) != "") print r "/yay"
+            else if ((r = najlepsze_repo("paru")) != "") print r "/paru"
+        }
+    ' <(pacman -Sl) /dev/null)" || return
+    if [ -n "$repo" ]; then
+        echo "Instaluję pomocnika AUR z repozytorium: $repo" >&2
+        if ! sudo pacman -S --needed "${opcje[@]}" "$repo" >&2; then
+            echo "migracja: nie udało się zainstalować $repo; paczki z AUR zostaną bez pomocnika AUR." >&2
+            return 1
+        fi
+        printf '%s\n' "${repo#*/}"
+        return 0
+    fi
+    if [ -n "$odpowiedzi" ] && ! _import_jest_odpowiedz "$odpowiedzi" @zbuduj-yay; then
+        echo "migracja: brak yay i paru w repozytoriach. Żeby zbudować yay z AUR, dopisz do pliku odpowiedzi linię @zbuduj-yay; inaczej paczki z AUR zostaną bez pomocnika AUR." >&2
+        return 1
+    fi
+    echo "Brak yay i paru w repozytoriach: buduję yay z AUR (potrzebne git i base-devel)." >&2
+    pkgbuild="$roboczy/yay-bin/PKGBUILD"
+    if ! sudo pacman -S --needed "${opcje[@]}" git base-devel >&2 ||
+        ! git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$roboczy/yay-bin" >&2; then
+        echo "migracja: nie udało się zbudować yay (brak git, base-devel albo PKGBUILD); paczki z AUR zostaną bez pomocnika AUR." >&2
+        return 1
+    fi
+    if [ -z "$odpowiedzi" ]; then
+        if command -v "${IMPORT_WHIPTAIL:-whiptail}" >/dev/null; then
+            tekst="Pomocnika AUR nie ma w repozytoriach. Zbudować yay z AUR według tego przepisu (PKGBUILD)?
+
+$(cat "$pkgbuild")"
+            rozmiar="$(_import_rozmiar_okna "$tekst")"
+            # whiptail rysuje na stdout, a ta funkcja oddaje wynik przez stdout: okno na stderr.
+            # shellcheck disable=SC2086 # rozmiar to dwie liczby: wysokość i szerokość
+            if ! whiptail --title "Budowa yay" --scrolltext --yes-button "Zbuduj" --no-button "Pomiń AUR" \
+                --yesno "$tekst" $rozmiar >&2; then
+                echo "Pominięto budowę yay: paczki z AUR zostaną bez pomocnika AUR, na liście końcowej." >&2
+                return 1
+            fi
+        else
+            printf 'migracja: brak programu whiptail; przepis budowy yay (PKGBUILD) – zgodę daj w pytaniu makepkg:\n\n%s\n\n' \
+                "$(cat "$pkgbuild")" >&2
+        fi
+    fi
+    if ! makepkg -D "$roboczy/yay-bin" -si --needed "${opcje[@]}" >&2; then
+        echo "migracja: nie udało się zbudować yay; paczki z AUR zostaną bez pomocnika AUR." >&2
+        return 1
+    fi
+    echo yay
+}
+
+# _import_jest_odpowiedz PLIK_ODPOWIEDZI LINIA
+# Kod 0, gdy w pliku odpowiedzi jest LINIA (spacje na brzegach pomijane).
+_import_jest_odpowiedz() {
+    awk -v l="$2" '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, "") } $0 == l { jest = 1 } END { exit !jest }' "$1"
+}
+
+# _import_rozmiar_okna TEKST
+# „wysokość szerokość” okna whiptail na TEKST: wysokość tekstu + 7, najwyżej ekran − 2;
+# szerokość ekranu − 4, najwyżej 80 (bez terminala: ekran 24×80).
+_import_rozmiar_okna() {
+    local wiersze kolumny wysokosc
+    wiersze="$(tput lines 2>/dev/null)" || wiersze=""
+    kolumny="$(tput cols 2>/dev/null)" || kolumny=""
+    [[ "$wiersze" =~ ^[0-9]+$ ]] || wiersze=24
+    [[ "$kolumny" =~ ^[0-9]+$ ]] || kolumny=80
+    wysokosc=$(($(wc -l <<<"$1") + 7))
+    [ "$wysokosc" -le $((wiersze - 2)) ] || wysokosc=$((wiersze - 2))
+    [ "$kolumny" -le 84 ] || kolumny=84
+    echo "$wysokosc $((kolumny - 4))"
+}
+
+# _import_instaluj PLIK_ZRODEL RODZAJ KOMENDA...
+# Wspólna instalacja: RODZAJ `repo` (cele `repo/paczka` ze źródłem w repo) albo `AUR` (cele
+# `paczka`). KOMENDA z celami dopisanymi na końcu, jedną transakcją, przy błędzie cel po celu.
+# Wyjście: PLIK_ZRODEL ze stanem `zainstalowany` albo `nieudany` (uwaga: linie z `error:`
+# po „; ”, bez nich ostatnia linia) dla tych celów.
+_import_instaluj() {
+    local zrodla="$1" rodzaj="$2" cele=() nieudane=() cel blad
+    shift 2
+    mapfile -t cele < <(awk -F '\t' -v rodzaj="$rodzaj" "$_IMPORT_AWK_CEL"'(c = cel()) != "" { print c }' "$zrodla")
     if [ "${#cele[@]}" -gt 0 ]; then
         blad="$(mktemp)"
-        if ! _import_pacman_s "$blad" "${opcje[@]}" "${cele[@]}"; then
+        if ! _import_z_bledami "$blad" "$@" "${cele[@]}"; then
             echo "Instalacja wszystkich naraz nie powiodła się; instaluję paczka po paczce." >&2
             for cel in "${cele[@]}"; do
-                _import_pacman_s "$blad" "${opcje[@]}" "$cel" ||
+                _import_z_bledami "$blad" "$@" "$cel" ||
                     nieudane+=("$cel"$'\t'"$(awk '
-                        { gsub(/\t/, " ") }
+                        { gsub(/\t/, " "); sub(/^[ ]+/, "") }
                         NF { ostatnia = $0 }
-                        /^error:/ { bledy = (bledy == "") ? $0 : bledy "; " $0 }
-                        END { print (bledy != "") ? bledy : (ostatnia != "") ? ostatnia : "pacman zakończył się błędem" }
+                        /(^|[ ])error:/ { bledy = (bledy == "") ? $0 : bledy "; " $0 }
+                        END { print (bledy != "") ? bledy : (ostatnia != "") ? ostatnia : "instalacja zakończyła się błędem" }
                     ' "$blad")")
             done
         fi
         rm -f "$blad"
     fi
     # Pierwszy plik ma zawsze co najmniej jedną linię (printf przy pustej liście daje pustą).
-    awk -F '\t' -v OFS='\t' '
+    awk -F '\t' -v OFS='\t' -v rodzaj="$rodzaj" "$_IMPORT_AWK_CEL"'
         NR == FNR { nieudany[$1] = $2; next }
-        $3 == "instaluj" && $2 != "AUR" && $2 != "plik" && $2 != "flatpak" {
-            cel = $2 "/" $1
-            if (cel in nieudany) { $3 = "nieudany"; $4 = nieudany[cel] } else $3 = "zainstalowany"
+        (c = cel()) != "" {
+            if (c in nieudany) { $3 = "nieudany"; $4 = nieudany[c] } else $3 = "zainstalowany"
         }
         { print }
     ' <(printf '%s\n' "${nieudane[@]}") "$zrodla"
 }
 
-# _import_pacman_s PLIK_BLEDOW ARGUMENTY...
-# `sudo pacman -S --needed ARGUMENTY`; stdout na stderr, stderr na ekran i do PLIK_BLEDOW.
-# Pułapka: bez --noconfirm pacman zadaje pytania na stderr, więc nie wolno go tylko przekierować.
-_import_pacman_s() {
+# Funkcja awk cel(): cel instalacji wiersza źródeł dla rodzaju z `-v rodzaj=` albo "".
+# shellcheck disable=SC2016 # to program awk, $ nie jest rozwijane przez basha
+_IMPORT_AWK_CEL='
+    function cel() {
+        if ($3 != "instaluj") return ""
+        if (rodzaj == "AUR") return ($2 == "AUR") ? $1 : ""
+        return ($2 != "AUR" && $2 != "plik" && $2 != "flatpak") ? $2 "/" $1 : ""
+    }
+'
+
+# _import_z_bledami PLIK_BLEDOW KOMENDA...
+# KOMENDA ze stdout na stderr, a stderr na ekran i do PLIK_BLEDOW.
+# Pułapka: bez --noconfirm pacman (i pomocnik AUR) zadaje pytania na stderr, więc nie wolno go
+# tylko przekierować.
+_import_z_bledami() {
     local blad="$1" kod=0
     shift
-    sudo pacman -S --needed "$@" >&2 2> >(tee "$blad" >&2) || kod=$?
+    "$@" >&2 2> >(tee "$blad" >&2) || kod=$?
     wait "$!" # tee musi skończyć zapis, zanim plik zostanie przeczytany
     return "$kod"
 }
 
 # import_niegotowe < wyjście import_zrodla
-# Źródła, których import jeszcze nie instaluje (AUR, plik, flatpak): stan `instaluj` zmienia
+# Źródła, których import jeszcze nie instaluje (plik, flatpak): stan `instaluj` zmienia
 # na `nieudany` z uwagą, żeby trafiły na listę końcową, a nie do „do zainstalowania”.
 import_niegotowe() {
     awk -F '\t' -v OFS='\t' '$3 == "instaluj" { $3 = "nieudany"; $4 = "instalowanie z " $2 " jeszcze nieobsługiwane" } { print }'

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Atrapa makepkg do testów. Niczego nie buduje ani nie instaluje.
+# Katalog: $ATRAPA_MAKEPKG_KATALOG
+#   wywolania – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
+#   blad      – gdy plik istnieje, budowa kończy się błędem
+# Przyjmuje tylko `-D KATALOG -si --needed [--noconfirm]`, i to tylko gdy w KATALOG jest
+# PKGBUILD. Reszta: „atrapa makepkg: odmawiam”, kod 1.
+set -euo pipefail
+
+odmow() {
+    echo "atrapa makepkg: odmawiam: $*" >&2
+    exit 1
+}
+
+katalog="${ATRAPA_MAKEPKG_KATALOG:-}"
+[ -n "$katalog" ] && [ -d "$katalog" ] || odmow "brak katalogu ATRAPA_MAKEPKG_KATALOG ($*)"
+printf '%s\n' "$*" >>"$katalog/wywolania"
+
+[ "${1:-}" = "-D" ] && [ "$#" -ge 4 ] && [ "$3" = "-si" ] && [ "$4" = "--needed" ] || odmow "$*"
+[ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = "--noconfirm" ]; } || odmow "$*"
+[ -f "$2/PKGBUILD" ] || odmow "brak PKGBUILD w $2"
+if [ -e "$katalog/blad" ]; then
+    echo "==> ERROR: A failure occurred in build()." >&2
+    exit 4
+fi

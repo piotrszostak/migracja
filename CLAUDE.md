@@ -20,8 +20,9 @@ Narzędzie w bashu do przenoszenia używanych programów i ustawień KDE między
 - W bats każde `run` (także `run ! grep`) nadpisuje `$output` i `$stderr`: sprawdzenia wyniku polecenia stawiaj przed nim.
 - `pacman` bez `--noconfirm` zadaje pytania na stderr: nie przekierowuj jego stderr tylko do pliku (użyj `tee`).
 - W bats `! komenda` w środku testu nigdy go nie oblewa: pisz `run ! …` albo `! komenda || false` (shellcheck SC2314).
-- Test wołający `pacman`/`flatpak`/`curl` piszesz dopiero, gdy atrapa jest w `tests/atrapy/`; bez niej poleci prawdziwa komenda.
+- Test wołający `pacman`/`flatpak`/`curl`/`git`/`makepkg`/`yay` piszesz dopiero, gdy atrapa jest w `tests/atrapy/`; bez niej poleci prawdziwa komenda.
 - W systemie brak domyślnego locale, więc awk liczy bajty zamiast znaków (`%-26s`, `length`): testy sprawdzające szerokość tekstu ustawiają `LC_ALL=C.UTF-8`.
+- `whiptail` rysuje okno na stdout (wynik list daje na stderr): w funkcji, która oddaje wynik przez stdout albo jest wołana w `$(…)`/z przekierowaniem, okna tak/nie i komunikaty z `>&2`. Atrapa tego nie wykryje.
 - `bin/migracja` pisze komunikaty postępu na stderr: w testach `run --separate-stderr`, inaczej trafią do `$output`.
 - Test `bin/migracja eksport` bez `--odpowiedzi` wymaga `ATRAPA_WHIPTAIL_KATALOG` (atrapa whiptail bez niego odmawia). Test „brak komendy” (whiptail, flatpak) nie może liczyć na PATH: prawdziwe są w `/usr/bin`; okrój PATH albo nadpisz nazwę komendy (np. `ZRODLA_FLATPAK`).
 - `pacman -Qqm` kończy się kodem 1, gdy nie ma paczek spoza repo, a `grep` – gdy nic nie pasuje: przy `set -e` dopuszczaj kod 1 (`|| [ "$?" -eq 1 ]`), nie `|| true`.

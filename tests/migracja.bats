@@ -277,8 +277,8 @@ przygotuj_nowy_system() {
 }
 
 przygotuj_sudo() {
-    export ATRAPA_SUDO_KATALOG="$BATS_TEST_TMPDIR/atrapa-sudo"
-    mkdir -p "$ATRAPA_SUDO_KATALOG"
+    export ATRAPA_SUDO_KATALOG="$BATS_TEST_TMPDIR/atrapa-sudo" ATRAPA_YAY_KATALOG="$BATS_TEST_TMPDIR/atrapa-aur"
+    mkdir -p "$ATRAPA_SUDO_KATALOG" "$ATRAPA_YAY_KATALOG"
 }
 
 @test "import --odpowiedzi: aktualizacja, paczki z repo jedną transakcją, raport po instalacji" {
@@ -291,8 +291,9 @@ przygotuj_sudo() {
     [ "$(sed -n 2p "$ATRAPA_SUDO_KATALOG/wywolania")" = \
         'pacman -S --needed --noconfirm extra/obsidian chaotic-aur/brave-bin cachyos-extra-v3/btop extra/htop extra/floorp extra/bottles' ]
     [ "$(wc -l <"$ATRAPA_SUDO_KATALOG/wywolania")" -eq 2 ]
-    [[ "$output" == *"Zainstalowane (6):"* ]]
-    [[ "$output" == *"aurowa [AUR]: instalowanie z AUR jeszcze nieobsługiwane"* ]]
+    [ "$(cat "$ATRAPA_YAY_KATALOG/wywolania")" = 'yay -S --needed --aur --noconfirm aurowa usunieta' ]
+    [[ "$output" == *"Zainstalowane (8):"* ]]
+    [[ "$output" == *"moja [plik]: instalowanie z plik jeszcze nieobsługiwane"* ]]
     [[ "$output" != *"Do zainstalowania"* ]]
     [[ "$stderr" != *"Próba bez instalowania"* ]]
     run ! grep -q -- '--dbpath' "$ATRAPA_PACMAN_KATALOG/wywolania"

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Atrapa git do testów. Nie łączy się z siecią.
+# Katalog: $ATRAPA_GIT_KATALOG
+#   wywolania – tu atrapa dopisuje argumenty każdego wywołania (jedno w linii)
+#   PKGBUILD  – kopiowany do sklonowanego katalogu; bez niego atrapa pisze `pkgname=<nazwa>`
+#   blad      – gdy plik istnieje, klonowanie kończy się błędem (brak sieci)
+# Przyjmuje tylko `clone --depth 1 https://aur.archlinux.org/<nazwa>.git KATALOG`.
+# Reszta: „atrapa git: odmawiam”, kod 1.
+set -euo pipefail
+
+odmow() {
+    echo "atrapa git: odmawiam: $*" >&2
+    exit 1
+}
+
+katalog="${ATRAPA_GIT_KATALOG:-}"
+[ -n "$katalog" ] && [ -d "$katalog" ] || odmow "brak katalogu ATRAPA_GIT_KATALOG ($*)"
+printf '%s\n' "$*" >>"$katalog/wywolania"
+
+[ "$#" -eq 5 ] && [ "$1" = "clone" ] && [ "$2" = "--depth" ] && [ "$3" = "1" ] || odmow "$*"
+[[ "$4" =~ ^https://aur\.archlinux\.org/([a-z0-9@._+-]+)\.git$ ]] || odmow "$*"
+if [ -e "$katalog/blad" ]; then
+    echo "fatal: unable to access '$4': Could not resolve host: aur.archlinux.org" >&2
+    exit 128
+fi
+mkdir -p "$5"
+if [ -f "$katalog/PKGBUILD" ]; then
+    cp "$katalog/PKGBUILD" "$5/PKGBUILD"
+else
+    printf 'pkgname=%s\n' "${BASH_REMATCH[1]}" >"$5/PKGBUILD"
+fi

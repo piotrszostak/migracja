@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Atrapa pomocnika AUR (yay; `paru` to dowiązanie do niej) do testów. Nigdy nie woła
+# prawdziwego yay, paru ani pacmana.
+# Katalog: $ATRAPA_YAY_KATALOG
+#   wywolania – tu atrapa dopisuje `<nazwa> <argumenty>` każdego wywołania (jedno w linii)
+#   S-bledy   – linie `<paczka>\t<komunikat>`: instalacja z którąkolwiek z tych paczek wypisuje
+#               ` -> error: <komunikat>` dla każdej z nich i kończy się kodem 1 (cała transakcja)
+# Przyjmuje tylko `-S --needed --aur [--noconfirm] PACZKI...` (kod 0); reszta: „odmawiam”, kod 1.
+set -euo pipefail
+
+nazwa="$(basename "$0")"
+odmow() {
+    echo "atrapa $nazwa: odmawiam: $*" >&2
+    exit 1
+}
+
+katalog="${ATRAPA_YAY_KATALOG:-}"
+[ -n "$katalog" ] && [ -d "$katalog" ] || odmow "brak katalogu ATRAPA_YAY_KATALOG ($*)"
+printf '%s %s\n' "$nazwa" "$*" >>"$katalog/wywolania"
+
+[ "${1:-}" = "-S" ] && [ "${2:-}" = "--needed" ] && [ "${3:-}" = "--aur" ] || odmow "$*"
+shift 3
+[ "${1:-}" != "--noconfirm" ] || shift
+[ "$#" -gt 0 ] || odmow "brak paczek"
+[ -f "$katalog/S-bledy" ] || exit 0
+bledy=0
+for paczka in "$@"; do
+    komunikat="$(awk -F '\t' -v p="$paczka" '$1 == p { print $2; exit }' "$katalog/S-bledy")"
+    if [ -n "$komunikat" ]; then
+        echo " -> error: $komunikat" >&2
+        bledy=1
+    fi
+done
+exit "$bledy"

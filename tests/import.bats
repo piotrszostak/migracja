@@ -549,3 +549,187 @@ przygotuj_sudo() {
     [[ "$output" == *$'Zainstalowane (2):\n  [extra]            htop\n  [cachyos-extra-v3] btop\n'* ]]
     [[ "$output" == *$'Nie zainstalowano (1):\n  obsidian [extra]: error: conflicting files'* ]]
 }
+
+# --- pomocnik AUR i instalacja z AUR (pkt 10 planu) ---
+
+# Nowy system bez yay i paru (prawdziwe mogą być w /usr/bin, więc inne nazwy do szukania).
+przygotuj_aur() {
+    przygotuj_whiptail
+    przygotuj_sudo
+    export ATRAPA_YAY_KATALOG="$BATS_TEST_TMPDIR/atrapa-aur"
+    export ATRAPA_GIT_KATALOG="$BATS_TEST_TMPDIR/atrapa-git"
+    export ATRAPA_MAKEPKG_KATALOG="$BATS_TEST_TMPDIR/atrapa-makepkg"
+    mkdir -p "$ATRAPA_YAY_KATALOG" "$ATRAPA_GIT_KATALOG" "$ATRAPA_MAKEPKG_KATALOG"
+    export IMPORT_POMOCNICY_AUR="brak-yay brak-paru"
+    ROBOCZY="$BATS_TEST_TMPDIR/roboczy"
+    mkdir -p "$ROBOCZY"
+    printf '@zbuduj-yay\n' >"$BATS_TEST_TMPDIR/zbuduj"
+}
+
+@test "import_pomocnik_aur: zainstalowany yay – bez instalowania czegokolwiek" {
+    przygotuj_aur
+    export IMPORT_POMOCNICY_AUR="yay paru"
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY"
+    [ "$status" -eq 0 ]
+    [ "$output" = yay ]
+    [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
+    [ ! -e "$ATRAPA_GIT_KATALOG/wywolania" ]
+}
+
+@test "import_pomocnik_aur: zainstalowany tylko paru – paru" {
+    przygotuj_aur
+    export IMPORT_POMOCNICY_AUR="brak-yay paru"
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY"
+    [ "$status" -eq 0 ]
+    [ "$output" = paru ]
+}
+
+@test "import_pomocnik_aur: yay z najlepszego repozytorium, przed paru" {
+    przygotuj_aur
+    printf '%s\n' 'chaotic-aur yay 12.4.2-1' 'cachyos paru 2.1.0-1' 'cachyos yay 12.4.2-1' \
+        >>"$ATRAPA_PACMAN_KATALOG/Sl"
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY"
+    [ "$status" -eq 0 ]
+    [ "$output" = yay ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -S --needed cachyos/yay' ]
+    [ ! -e "$ATRAPA_GIT_KATALOG/wywolania" ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+}
+
+@test "import_pomocnik_aur: w repozytorium tylko paru – paru, z plikiem odpowiedzi --noconfirm" {
+    przygotuj_aur
+    printf 'cachyos paru 2.1.0-1\n' >>"$ATRAPA_PACMAN_KATALOG/Sl"
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY" "$BATS_TEST_TMPDIR/zbuduj"
+    [ "$status" -eq 0 ]
+    [ "$output" = paru ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -S --needed --noconfirm cachyos/paru' ]
+}
+
+@test "import_pomocnik_aur: brak w repozytoriach – okno z PKGBUILD, „Zbuduj” buduje yay-bin" {
+    przygotuj_aur
+    printf 'pkgname=yay-bin\nsource=("https://github.com/Jguer/yay/releases/yay.tar.gz")\n' \
+        >"$ATRAPA_GIT_KATALOG/PKGBUILD"
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY"
+    [ "$status" -eq 0 ]
+    [ "$output" = yay ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -S --needed git base-devel' ]
+    [ "$(cat "$ATRAPA_GIT_KATALOG/wywolania")" = \
+        "clone --depth 1 https://aur.archlinux.org/yay-bin.git $ROBOCZY/yay-bin" ]
+    local argumenty="$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+    grep -qx 'Budowa yay' "$argumenty"
+    grep -qF 'source=("https://github.com/Jguer/yay/releases/yay.tar.gz")' "$argumenty"
+    [ "$(grep -A1 -x -- '--yes-button' "$argumenty" | tail -n 1)" = 'Zbuduj' ]
+    [ "$(grep -A1 -x -- '--no-button' "$argumenty" | tail -n 1)" = 'Pomiń AUR' ]
+    [ "$(cat "$ATRAPA_MAKEPKG_KATALOG/wywolania")" = "-D $ROBOCZY/yay-bin -si --needed" ]
+}
+
+@test "import_pomocnik_aur: „Pomiń AUR” – kod 1 z komunikatem, bez budowania" {
+    przygotuj_aur
+    touch "$ATRAPA_WHIPTAIL_KATALOG/anuluj.1"
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"bez pomocnika AUR"* ]]
+    [ ! -e "$ATRAPA_MAKEPKG_KATALOG/wywolania" ]
+}
+
+@test "import_pomocnik_aur: plik odpowiedzi z @zbuduj-yay – bez okna, wszystko z --noconfirm" {
+    przygotuj_aur
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY" "$BATS_TEST_TMPDIR/zbuduj"
+    [ "$status" -eq 0 ]
+    [ "$output" = yay ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+    [ "$(cat "$ATRAPA_SUDO_KATALOG/wywolania")" = 'pacman -S --needed --noconfirm git base-devel' ]
+    [ "$(cat "$ATRAPA_MAKEPKG_KATALOG/wywolania")" = "-D $ROBOCZY/yay-bin -si --needed --noconfirm" ]
+}
+
+@test "import_pomocnik_aur: plik odpowiedzi bez @zbuduj-yay – kod 1 z podpowiedzią, nic nie instaluje" {
+    przygotuj_aur
+    printf 'floorp\n' >"$BATS_TEST_TMPDIR/odpowiedzi"
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY" "$BATS_TEST_TMPDIR/odpowiedzi"
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"@zbuduj-yay"* ]]
+    [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
+    [ ! -e "$ATRAPA_GIT_KATALOG/wywolania" ]
+}
+
+@test "import_pomocnik_aur: bez whiptail PKGBUILD na ekranie, zgodę daje się w pytaniu makepkg" {
+    przygotuj_aur
+    export IMPORT_WHIPTAIL=brak-whiptail-w-atrapie
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY"
+    [ "$status" -eq 0 ]
+    [ "$output" = yay ]
+    [[ "$stderr" == *"pkgname=yay-bin"* ]]
+    [ "$(cat "$ATRAPA_MAKEPKG_KATALOG/wywolania")" = "-D $ROBOCZY/yay-bin -si --needed" ]
+}
+
+@test "import_pomocnik_aur: nieudane pobranie PKGBUILD – kod 1, bez budowania" {
+    przygotuj_aur
+    touch "$ATRAPA_GIT_KATALOG/blad"
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY" "$BATS_TEST_TMPDIR/zbuduj"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"nie udało się zbudować yay"* ]]
+    [ ! -e "$ATRAPA_MAKEPKG_KATALOG/wywolania" ]
+}
+
+@test "import_pomocnik_aur: nieudana budowa – kod 1 z komunikatem" {
+    przygotuj_aur
+    touch "$ATRAPA_MAKEPKG_KATALOG/blad"
+    run --separate-stderr import_pomocnik_aur "$ROBOCZY" "$BATS_TEST_TMPDIR/zbuduj"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"nie udało się zbudować yay"* ]]
+}
+
+@test "import_instaluj_aur: jedna transakcja pomocnikiem tylko dla paczek z AUR, stan zainstalowany" {
+    przygotuj_aur
+    export IMPORT_POMOCNICY_AUR="yay paru"
+    run --separate-stderr import_instaluj_aur "$ZRODLA" "$ROBOCZY"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$ATRAPA_YAY_KATALOG/wywolania")" = 'yay -S --needed --aur aurowa usunieta' ]
+    diff <(printf '%s\n' "$output") <(sed -E \
+        's/^(aurowa|usunieta)\tAUR\tinstaluj\t/\1\tAUR\tzainstalowany\t/' "$ZRODLA")
+}
+
+@test "import_instaluj_aur: z plikiem odpowiedzi pomocnik dostaje --noconfirm" {
+    przygotuj_aur
+    export IMPORT_POMOCNICY_AUR="yay paru"
+    printf 'aurowa\tAUR\tinstaluj\t-\n' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_instaluj_aur "$BATS_TEST_TMPDIR/zrodla" "$ROBOCZY" "$BATS_TEST_TMPDIR/zbuduj"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$ATRAPA_YAY_KATALOG/wywolania")" = 'yay -S --needed --aur --noconfirm aurowa' ]
+}
+
+@test "import_instaluj_aur: błąd transakcji – paczka po paczce, nieudana z komunikatem pomocnika" {
+    przygotuj_aur
+    export IMPORT_POMOCNICY_AUR="yay paru"
+    printf '%s\n' $'aurowa\tAUR\tinstaluj\t-' $'usunieta\tAUR\tinstaluj\t-' >"$BATS_TEST_TMPDIR/zrodla"
+    printf 'usunieta\tcould not find all required packages\n' >"$ATRAPA_YAY_KATALOG/S-bledy"
+    run --separate-stderr import_instaluj_aur "$BATS_TEST_TMPDIR/zrodla" "$ROBOCZY"
+    [ "$status" -eq 0 ]
+    [ "$(wc -l <"$ATRAPA_YAY_KATALOG/wywolania")" -eq 3 ]
+    [ "$output" = "$(printf '%s\n' $'aurowa\tAUR\tzainstalowany\t-' \
+        $'usunieta\tAUR\tnieudany\t-> error: could not find all required packages')" ]
+}
+
+@test "import_instaluj_aur: bez paczek z AUR nie szuka pomocnika, źródła bez zmian" {
+    przygotuj_aur
+    printf '%s\n' $'htop\textra\tzainstalowany\t-' $'moja\tplik\tinstaluj\tmoja.pkg' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_instaluj_aur "$BATS_TEST_TMPDIR/zrodla" "$ROBOCZY"
+    [ "$status" -eq 0 ]
+    [ "$output" = "$(cat "$BATS_TEST_TMPDIR/zrodla")" ]
+    [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
+    [ ! -e "$ATRAPA_WHIPTAIL_KATALOG/wywolania" ]
+}
+
+@test "import_instaluj_aur: bez pomocnika paczki z AUR trafiają do nieudanych" {
+    przygotuj_aur
+    touch "$ATRAPA_WHIPTAIL_KATALOG/anuluj.1"
+    printf '%s\n' $'aurowa\tAUR\tinstaluj\t-' $'htop\textra\tzainstalowany\t-' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_instaluj_aur "$BATS_TEST_TMPDIR/zrodla" "$ROBOCZY"
+    [ "$status" -eq 0 ]
+    [ "$output" = "$(printf '%s\n' $'aurowa\tAUR\tnieudany\tbrak pomocnika AUR (yay albo paru)' \
+        $'htop\textra\tzainstalowany\t-')" ]
+    [ ! -e "$ATRAPA_YAY_KATALOG/wywolania" ]
+}
