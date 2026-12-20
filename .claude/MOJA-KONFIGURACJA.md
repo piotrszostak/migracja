@@ -12,5 +12,6 @@ Następny przegląd zasad (`/przeglad-zasad`): 2027-01-17.
 - Skille na prośbę (szkic, prototyp, drawing-board, user-roleplay, na-telefonie, przeglad-zasad, ocena-projektu): propozycja `.claude/do-centrali/skille-na-prosbe.md`; działa po „Wgraj do projektu” w edytorze centrali i restarcie. Włączenie na stałe: zmiana trybu praktyki w edytorze.
 - `CLAUDE.md`: pułapki o `run` w bats i pytaniach pacmana na stderr (dodane 2026-12-18).
 - `CLAUDE.md`: pułapka o whiptail rysującym na stdout; atrapy git/makepkg/yay w pułapce o atrapach (dodane 2026-12-19).
+- `CLAUDE.md`: pułapka o zablokowanych serwerach lustrzanych pacmana i podmanie w izolacji (dodane 2026-12-20).
 - Zdalne repo: prywatne `origin` na GitHubie (2026-12-18); `CLAUDE.md` każe przypominać o `git push` zamiast proponować kopię.
 - Formatowanie shfmt: włączone 2026-12-17 (`shfmt -i 4 -ci` w `tests/sprawdz`, zasada w `CLAUDE.md`, „Ten projekt”).
