@@ -213,6 +213,23 @@ przygotuj_eksport_kde() {
     grep -qxF '[ ] KWin › Krohnkite: Focus Down — ustaw Meta+J (domyślnie: brak)' <<<"$output"
 }
 
+@test "kde: błąd kwriteconfig6 – komunikat, a lista skrótów i tak się wypisuje, kod 0" {
+    przygotuj_eksport_kde
+    export ATRAPA_KDE_KATALOG="$BATS_TEST_TMPDIR/kde"
+    mkdir -p "$ATRAPA_KDE_KATALOG" "$HOME/.local/share/kwin/scripts/krohnkite/contents/config" "$HOME/.config"
+    touch "$ATRAPA_KDE_KATALOG/kwriteconfig6-blad"
+    printf '{ "KPlugin": { "Version": "0.9.8.5" } }\n' >"$HOME/.local/share/kwin/scripts/krohnkite/metadata.json"
+    printf '<kcfg><group name=""><entry name="enableMonocleLayout" type="Bool"/></group></kcfg>\n' \
+        >"$HOME/.local/share/kwin/scripts/krohnkite/contents/config/main.xml"
+    printf '[Plugins]\nkrohnkiteEnabled=true\n\n[Script-krohnkite]\nenableMonocleLayout=true\n' >"$HOME/.config/kwinrc"
+    # Osobny bash z set -e jak w bin/migracja: `run` wyłącza set -e i nie wykryłby przerwania.
+    run --separate-stderr bash -c 'set -euo pipefail; source "$1/lib/pulpit.sh"; pulpit_kde "$2" plasma -' \
+        _ "$KATALOG_PROJEKTU" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [[ "$stderr" == *"kwriteconfig6 nie zapisał ustawienia enableMonocleLayout"* ]]
+    grep -qxF '[ ] KWin › Krohnkite: Focus Down — ustaw Meta+J (domyślnie: brak)' <<<"$output"
+}
+
 @test "kde: brak pulpitu – jak na Plasmie (Krohnkite i lista z oznaczeniami)" {
     przygotuj_eksport_kde
     run pulpit_kde "$EKSPORT" brak -

@@ -125,7 +125,8 @@ pulpit_kde() {
     fi
     if [ -f "$katalog/krohnkite.tsv" ]; then
         printf '\n'
-        krohnkite_import "$katalog" ${na_sucho:+"$na_sucho"}
+        # Błąd zapisu jest już na stderr; lista skrótów i dalsze części importu mają się wypisać.
+        krohnkite_import "$katalog" ${na_sucho:+"$na_sucho"} || true
     fi
     printf '\n'
     if [ ! -f "$katalog/skroty.tsv" ]; then
