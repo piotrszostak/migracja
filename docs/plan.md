@@ -241,6 +241,7 @@ Każdy krok to cienki plaster ze sprawdzeniem i commitem. Najpierw paczki, potem
    - tryb `--na-sucho` z bazą w katalogu tymczasowym.
 5. **Sprawdzenie części paczek:**
    - `/code-review low`, potem `--na-sucho` na tym systemie (eksport stąd, import na sucho tutaj, bez zmian). Sprawdź, że systemowa baza pacmana (`/var/lib/pacman/sync`) nie zmieniła daty modyfikacji.
+   - **Zrobione 2026-12-20:** przegląd bez znalezisk, `--na-sucho` na tym systemie (191 „już są”, baza pacmana nietknięta). Kontener pominięty z wyboru użytkownika (`docs/decyzje.md`); punkty o kontenerze poniżej nieaktualne.
    - Potem import na czystym systemie w kontenerze `podman` (obrazy archlinux i cachyos) w trybie `--odpowiedzi`, także z wyłączonym `multilib` i z drugim uruchomieniem (wszystko „już jest”).
    - Kontener domyślnie działa jako root, a skrypt odmawia uruchomienia jako root. Obraz testowy zakłada więc zwykłego użytkownika z `sudo` bez hasła (tylko w kontenerze) i uruchamia skrypt jako on. Tak samo działa `makepkg` przy AUR.
    - EndeavourOS nie ma oficjalnego obrazu: sprawdź na archlinux z dodanym repo `endeavouros` (klucze tylko w kontenerze) albo pomiń z adnotacją.
