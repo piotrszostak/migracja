@@ -1,10 +1,5 @@
-# Odpowiedzi do tests/kontener: kilka lekkich programów z repo, yay (na Archu tylko AUR)
-# i cachy-update (tylko w repo CachyOS), plus zgody, o które import pyta na czystym Archu.
-btop
-nnn
-neovim
-yay
-cachy-update
+# Odpowiedzi do tests/kontener. Programy wybiera eksport (wybor.txt); tu są tylko zgody,
+# o które import pyta na czystym Archu (identyfikatory programów rozstrzygałyby jedynie pary).
 @aktualizuj
 @kontynuuj-bez-repo
 @kontynuuj-bez-pulpitu
