@@ -143,6 +143,8 @@ EOF2
     grep -qP '\tcom\.brave\.Browser\tflatpak\t.*\t-$' "$EKSPORT/programy.tsv"
     run ! grep -qP '\tlinux\t' "$EKSPORT/programy.tsv"
     run ! grep -qP '\tplasma-desktop\t' "$EKSPORT/programy.tsv"
+    # pulpit.tsv: tylko używane części Plasmy; plasma-desktop w przykładzie nie ma śladów użycia.
+    [ "$(cat "$EKSPORT/pulpit.tsv")" = "$(printf '# id\tostatnie')" ]
     [ "$(head -1 "$EKSPORT/programy.tsv")" = "$(printf '# status\tkategoria\tid\ttyp\twynik\tkde\tterminal\tostatnie\tpowod\trepo')" ]
     grep -qxP 'com\.brave\.Browser\tsystem\tflathub' "$EKSPORT/flatpaki.tsv"
     grep -qxP 'flathub\thttps://dl\.flathub\.org/repo/\tsystem' "$EKSPORT/zrodla-flatpak.tsv"
@@ -231,6 +233,8 @@ przygotuj_nowy_system() {
     cp -R "$nowy/pacman" "$ATRAPA_PACMAN_KATALOG"
     cp -R "$nowy/flatpak" "$ATRAPA_FLATPAK_KATALOG"
     cp -R "$nowy/curl" "$ATRAPA_CURL_KATALOG"
+    # Nowy system z Plasmą: rozpoznanie pulpitu nie otwiera okna.
+    printf 'plasma-desktop 6.2-1\n' >>"$ATRAPA_PACMAN_KATALOG/Q"
     # Okno 1 – brak repozytorium: atrapa bez odpowiedzi to „Kontynuuj bez nich”.
     # Okno 2 – wybór źródła: odpowiedź jak wybór domyślny (zamienniki z repo).
     export ATRAPA_WHIPTAIL_KATALOG="$BATS_TEST_TMPDIR/atrapa-whiptail"
@@ -371,7 +375,70 @@ przygotuj_sudo() {
     [ -z "$output" ]
     [ "$(wc -l <"$ATRAPA_WHIPTAIL_KATALOG/wywolania")" -eq 1 ]
     [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
-    [ ! -e "$ATRAPA_PACMAN_KATALOG/wywolania" ]
+    # Pacman zapytany tylko o pulpit (rozpoznanie przed aktualizacją), bez sprawdzania źródeł.
+    [ "$(cat "$ATRAPA_PACMAN_KATALOG/wywolania")" = "-Q plasma-desktop" ]
+}
+
+# --- import: pulpit nowego systemu i część KDE (pkt 15, 16, 18 planu) ---
+
+# Eksport ze skrótem programu i Krohnkite (bez ustawień Krohnkite) oraz z używaną częścią Plasmy.
+dodaj_kde_do_eksportu() {
+    {
+        printf '# rodzaj\tkomponent\tgrupa\takcja\topis\tobecne\tdomyslne\tdodane\todebrane\tpaczka\n'
+        printf 'program\tAlacritty.desktop\tAlacritty\t_launch\t-\tMeta+Return\t-\tMeta+Return\t-\talacritty\n'
+        printf 'krohnkite\tkwin\tKWin\tKrohnkiteFocusDown\tKrohnkite: Focus Down\tMeta+J\t-\tMeta+J\t-\t-\n'
+    } >"$EKSPORT/skroty.tsv"
+    printf -- '-\n' >"$EKSPORT/krohnkite-wersja"
+    printf '# klucz\twartosc\n' >"$EKSPORT/krohnkite.tsv"
+    printf '# id\tostatnie\nspectacle\t1765000000\n' >"$EKSPORT/pulpit.tsv"
+}
+
+@test "import --na-sucho na Plasmie: komunikat o pulpicie, na końcu lista skrótów z oznaczeniami" {
+    przygotuj_nowy_system
+    dodaj_kde_do_eksportu
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [[ "$stderr" == *"Pulpit nowego systemu: KDE Plasma"* ]]
+    [[ "$output" == *"Do zainstalowania (10):"*"Skróty klawiszowe do ustawienia ręcznie"* ]]
+    grep -qxF '[ ] Program Alacritty — dodaj Meta+Return (najpierw zainstaluj alacritty)' <<<"$output"
+    [[ "$output" == *"(najpierw zainstaluj i włącz Krohnkite)"* ]]
+    [ ! -e "$EKSPORT/skroty-sciaga.txt" ]
+}
+
+@test "import --na-sucho na menedżerze okien: bez okna, bez Krohnkite, ściąga w pliku i części Plasmy" {
+    przygotuj_nowy_system
+    dodaj_kde_do_eksportu
+    sed -i '/^plasma-desktop /d' "$ATRAPA_PACMAN_KATALOG/Q"
+    mkdir -p "$MIGRACJA_ROOT/usr/share/wayland-sessions"
+    printf '[Desktop Entry]\nName=Niri\n' >"$MIGRACJA_ROOT/usr/share/wayland-sessions/niri.desktop"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [[ "$stderr" == *"Pulpit nowego systemu: Niri"* ]]
+    run ! grep -qx 'Nie rozpoznano pulpitu' "$ATRAPA_WHIPTAIL_KATALOG/argumenty.1"
+    grep -qxF 'Meta+Return — uruchom Alacritty (alacritty)' "$EKSPORT/skroty-sciaga.txt"
+}
+
+@test "import --na-sucho na menedżerze okien: raport z ściągą i przypomnieniem o spectacle" {
+    przygotuj_nowy_system
+    dodaj_kde_do_eksportu
+    sed -i '/^plasma-desktop /d' "$ATRAPA_PACMAN_KATALOG/Q"
+    mkdir -p "$MIGRACJA_ROOT/usr/share/wayland-sessions"
+    printf '[Desktop Entry]\nName=Niri\n' >"$MIGRACJA_ROOT/usr/share/wayland-sessions/niri.desktop"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [[ "$output" == *"Krohnkite pominięty"* ]]
+    [[ "$output" == *"  spectacle (ostatnio 2025-12-06)"* ]]
+    [[ "$output" != *"zainstaluj i włącz Krohnkite"* ]]
+}
+
+@test "import --odpowiedzi bez pulpitu i bez @kontynuuj-bez-pulpitu – kod 1 przed aktualizacją" {
+    przygotuj_nowy_system
+    przygotuj_sudo
+    sed -i '/^plasma-desktop /d' "$ATRAPA_PACMAN_KATALOG/Q"
+    printf '@aktualizuj\n@kontynuuj-bez-repo\n' >"$ODPOWIEDZI"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"@kontynuuj-bez-pulpitu"* ]]
+    [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
 }
 
 @test "import --na-sucho: świeża baza w katalogu tymczasowym, systemowa nietknięta, sprzątanie" {

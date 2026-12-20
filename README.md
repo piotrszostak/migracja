@@ -41,6 +41,14 @@ Linia `@kontynuuj-bez-repo` oznacza „Kontynuuj bez nich”; bez niej import si
 Bez `--na-sucho` linia `@aktualizuj` to zgoda na `sudo pacman -Syu`, a `@zbuduj-yay` – na
 budowę yay z AUR, gdy na nowym systemie nie ma yay ani paru, także w repozytoriach.
 
+Na starcie import rozpoznaje pulpit nowego systemu. Plasma (zainstalowany `plasma-desktop`):
+na końcu ustawia Krohnkite (gdy jest zainstalowany i włączony; przedtem kopia
+`~/.config/kwinrc.bak-RRRR-MM-DD`) i wypisuje listę skrótów z oznaczeniami „najpierw zainstaluj”.
+Inny pulpit albo menedżer okien (sesje logowania w `/usr/share/wayland-sessions` i
+`/usr/share/xsessions`): Krohnkite pominięty, skróty jako ściąga w `KATALOG/skroty-sciaga.txt`
+i przypomnienie o używanych częściach Plasmy. Gdy nic nie rozpoznano, okno „Kontynuuj” /
+„Przerwij”; w pliku odpowiedzi zgodę daje linia `@kontynuuj-bez-pulpitu`.
+
 Import bez `--na-sucho` instaluje już paczki z repozytoriów i z AUR (przez yay albo paru;
 gdy ich nie ma, najpierw instaluje yay z repozytorium albo buduje go z AUR po pokazaniu
 przepisu PKGBUILD). Paczki z pliku i Flatpaki trafiają na razie na listę „Nie zainstalowano”.
@@ -66,6 +74,8 @@ wartości to `-`. Import czyta te pliki parserem, nigdy przez `source`.
 | `skroty-do-ustawienia.txt` | lista zmienionych skrótów do odhaczania (`[ ]`) z instrukcją, do czytania przez człowieka |
 | `krohnkite-wersja` | wersja Krohnkite ze starego systemu albo `-`, gdy go nie było |
 | `krohnkite.tsv` | `klucz`, `wartosc` – sekcja `[Script-krohnkite]` z `kwinrc`; wartość w zapisie KConfig, tak jak w pliku (np. `\s` to spacja) |
+| `pulpit.tsv` | `id`, `ostatnie` – używane części pulpitu Plasma (grupa `plasma`); brak pliku w starszym eksporcie = brak przypomnienia |
+| `skroty-sciaga.txt` | zapisuje import na innym pulpicie niż Plasma: ściąga skrótów do konfiguracji menedżera okien |
 | `surowe/` | `pacman-Q.txt`, `pacman-Qqe.txt`, `pacman-Qqm.txt`, `flatpak-list.txt` – nieobrobione listy na wypadek błędu w rankingu |
 
 ### `programy.tsv`

@@ -280,3 +280,72 @@ Odebrane klawisze
 
 Brak zmienionych skrótów." ]
 }
+
+# --- skroty_oznacz: oznaczenia „najpierw zainstaluj” na nowym systemie (pkt 15 planu) ---
+
+@test "oznacz: program bez pliku .desktop i Krohnkite niegotowy dostają uwagę, reszta -" {
+    przygotuj_programy
+    skroty_zmiany "$PLIK" >"$BATS_TEST_TMPDIR/zmiany"
+    rm "$MIGRACJA_ROOT/usr/share/applications/Alacritty.desktop"
+    run skroty_oznacz nie <"$BATS_TEST_TMPDIR/zmiany"
+    [ "$status" -eq 0 ]
+    grep -qxF "program${T}Alacritty.desktop${T}Alacritty${T}_launch${T}-${T}Meta+Return${T}-${T}Meta+Return${T}-${T}alacritty${T}najpierw zainstaluj alacritty" <<<"$output"
+    grep -q "^program${T}org.kde.krunner.desktop${T}.*${T}-\$" <<<"$output"
+    grep -q "^krohnkite${T}kwin${T}KWin${T}KrohnkiteFocusDown${T}.*${T}najpierw zainstaluj i włącz Krohnkite\$" <<<"$output"
+    grep -q "^zwykly${T}kwin${T}KWin${T}Kill Window${T}.*${T}-\$" <<<"$output"
+}
+
+@test "oznacz: Krohnkite gotowy – skróty Krohnkite bez uwagi; komentarze przechodzą bez zmian" {
+    run skroty_oznacz tak < <(
+        printf '# rodzaj\tkomponent\n'
+        printf 'krohnkite\tkwin\tKWin\tKrohnkiteFocusDown\tKrohnkite: Focus Down\tMeta+J\t-\tMeta+J\t-\t-\n'
+    )
+    [ "$status" -eq 0 ]
+    [ "$output" = "# rodzaj${T}komponent
+krohnkite${T}kwin${T}KWin${T}KrohnkiteFocusDown${T}Krohnkite: Focus Down${T}Meta+J${T}-${T}Meta+J${T}-${T}-${T}-" ]
+}
+
+@test "oznacz: program bez znanej paczki – ogólna uwaga" {
+    run skroty_oznacz tak <<<"program${T}nie-ma.desktop${T}Coś${T}_launch${T}-${T}Meta+C${T}-${T}Meta+C${T}-${T}-"
+    [[ "$output" == *"${T}najpierw zainstaluj program" ]]
+}
+
+@test "lista: uwaga z jedenastego pola w nawiasie na końcu pozycji" {
+    run skroty_lista <<<"program${T}Alacritty.desktop${T}Alacritty${T}_launch${T}-${T}Meta+Return${T}-${T}Meta+Return${T}-${T}alacritty${T}najpierw zainstaluj alacritty"
+    grep -qxF "[ ] Program Alacritty — dodaj Meta+Return (najpierw zainstaluj alacritty)" <<<"$output"
+}
+
+# --- skroty_sciaga: ściąga dla menedżera okien (pkt 18 planu) ---
+
+@test "sciaga: programy i akcje z obecnymi klawiszami, bez instrukcji KDE i odebranych" {
+    przygotuj_programy
+    skroty_zmiany "$PLIK" >"$BATS_TEST_TMPDIR/zmiany"
+    run skroty_sciaga <"$BATS_TEST_TMPDIR/zmiany"
+    [ "$status" -eq 0 ]
+    oczekiwane='Ściąga: skróty klawiszowe z KDE do przeniesienia do konfiguracji menedżera okien
+
+Programy
+Meta+Return — uruchom Alacritty (alacritty)
+Meta+Shift+N — Jakiś program › Nowe okno (jakis)
+Search, Alt+Space, Alt+F2, Meta+Space — uruchom KRunner (plasma-workspace)
+Meta+W — uruchom Brave (com.brave.Browser)
+
+Akcje
+Meta+J — Krohnkite: Focus Down
+Meta+, — Krohnkite: Focus Previous
+Meta+\ — Krohnkite: Next Layout
+Meta+| — Krohnkite: Previous Layout
+Meta+|, Meta+\ — Krohnkite: Set Master
+Meta+Shift+X, Meta+Ctrl+Esc — KWin › Kill Window'
+    [ "${output%%$'\n\nMeta = '*}" = "$oczekiwane" ]
+    [[ "$output" == *"Meta = klawisz Windows"* ]]
+    ! grep -qE 'systemsettings|Make Window Fullscreen|Monitor systemu|firefox|WebApp|najpierw' <<<"$output" || false
+}
+
+@test "sciaga: bez pozycji komunikat" {
+    run skroty_sciaga <<<"zwykly${T}kwin${T}KWin${T}Window Fullscreen${T}Make Window Fullscreen${T}-${T}Meta+F${T}-${T}Meta+F${T}-"
+    [ "$status" -eq 0 ]
+    [ "$output" = "Ściąga: skróty klawiszowe z KDE do przeniesienia do konfiguracji menedżera okien
+
+Brak zmienionych skrótów." ]
+}

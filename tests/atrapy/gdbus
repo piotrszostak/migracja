@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Atrapa gdbus do testów. Nigdy nie woła prawdziwego gdbus, więc nie przeładuje prawdziwego KWin.
+# Katalog z przygotowanymi danymi: $ATRAPA_KDE_KATALOG (wspólny z atrapami kwriteconfig6 i busctl)
+#   wywolania  – tu atrapa dopisuje `gdbus <argumenty>` (jedno wywołanie w linii)
+#   gdbus-blad – gdy plik istnieje, atrapa kończy się błędem (kod 1), jak bez sesji Plasmy
+# Bez katalogu: komunikat „atrapa gdbus: odmawiam” i kod 1.
+set -euo pipefail
+
+katalog="${ATRAPA_KDE_KATALOG:-}"
+if [ -z "$katalog" ] || [ ! -d "$katalog" ]; then
+    echo "atrapa gdbus: odmawiam: brak katalogu ATRAPA_KDE_KATALOG ($*)" >&2
+    exit 1
+fi
+printf 'gdbus %s\n' "$*" >>"$katalog/wywolania"
+if [ -e "$katalog/gdbus-blad" ]; then
+    echo "Error connecting: Could not connect: No such file or directory" >&2
+    exit 1
+fi

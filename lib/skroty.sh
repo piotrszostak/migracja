@@ -248,11 +248,12 @@ skroty_zmiany() {
     ' <(printf '%s\n' "$wlasciciele") <(printf '%s\n' "$posrednie")
 }
 
-# skroty_lista < wyjście skroty_zmiany (linie od „#” pomijane)
+# skroty_lista < wyjście skroty_zmiany albo skroty_oznacz (linie od „#” pomijane)
 # Wyjście: lista skrótów do ręcznego ustawienia dla człowieka (pkt 15 planu): nagłówek, grupy
 # „Zwykłe skróty”, „Skróty programów”, „Skróty Krohnkite”, „Odebrane klawisze” (puste pominięte),
 # każda pozycja z polem „[ ] ”, a pod listą instrukcja. Odebrane klawisze: wpisy bez dodanych
-# klawiszy (poza Krohnkite). Wpisy brak_programu i wlasny nie trafiają na listę.
+# klawiszy (poza Krohnkite). Wpisy brak_programu i wlasny nie trafiają na listę. Uwaga
+# z jedenastego pola (skroty_oznacz) w nawiasie na końcu pozycji.
 # Bez pozycji: „Brak zmienionych skrótów.” bez instrukcji.
 skroty_lista() {
     local lista
@@ -276,6 +277,7 @@ skroty_lista() {
         /^#/ { next }
         $1 != "zwykly" && $1 != "krohnkite" && $1 != "program" { next }
         {
+            uwaga = (NF >= 11 && $11 != "-") ? " (" $11 ")" : ""
             if ($1 == "program")
                 etykieta = "Program " ($3 != "-" ? $3 : $2) ($5 != "-" ? " › " $5 : "")
             else
@@ -288,7 +290,7 @@ skroty_lista() {
                 g = ($1 == "zwykly") ? 1 : 3
                 co = "ustaw " pokaz($6) " (domyślnie: " ($7 == "-" ? "brak" : pokaz($7)) ")"
             }
-            poz[g] = poz[g] "[ ] " etykieta " — " co "\n"
+            poz[g] = poz[g] "[ ] " etykieta " — " co uwaga "\n"
         }
         END {
             tytul[1] = "Zwykłe skróty"; tytul[2] = "Skróty programów"
@@ -316,4 +318,61 @@ Jak ustawić
    Skrypty KWin). Jego skróty pojawią się dopiero wtedy, w grupie KWin, pod hasłem „Krohnkite”.
 6. Zmiany zapisuje przycisk „Zastosuj”.
 KONIEC
+}
+
+# skroty_oznacz KROHNKITE_GOTOWY < wyjście skroty_zmiany
+# KROHNKITE_GOTOWY: tak albo nie. Wyjście: te same wiersze z jedenastym polem – uwagą do listy
+# na nowym systemie (pkt 15 planu): „najpierw zainstaluj <paczka>” przy programie, którego pliku
+# .desktop tu nie ma (bez znanej paczki: „najpierw zainstaluj program”); „najpierw zainstaluj
+# i włącz Krohnkite” przy skrótach Krohnkite, gdy KROHNKITE_GOTOWY to nie; inaczej „-”.
+# Linie od „#” bez zmian, puste pominięte.
+skroty_oznacz() {
+    local gotowy="$1" wiersze plik brakujace=""
+    wiersze="$(cat)"
+    while IFS= read -r plik; do
+        desktop_znajdz "$plik" >/dev/null || brakujace+="$plik"$'\n'
+    done < <(awk -F'\t' '$1 == "program" { print $2 }' <<<"$wiersze")
+    awk -F'\t' -v OFS='\t' -v gotowy="$gotowy" -v brakujace="$brakujace" '
+        BEGIN { n = split(brakujace, t, "\n"); for (i = 1; i <= n; i++) if (t[i] != "") brak[t[i]] = 1 }
+        NF == 0 { next }
+        /^#/ { print; next }
+        {
+            u = "-"
+            if ($1 == "program" && ($2 in brak)) u = "najpierw zainstaluj " ($10 != "-" ? $10 : "program")
+            else if ($1 == "krohnkite" && gotowy != "tak") u = "najpierw zainstaluj i włącz Krohnkite"
+            print $0, u
+        }
+    ' <<<"$wiersze"
+}
+
+# skroty_sciaga < wyjście skroty_zmiany (linie od „#” pomijane)
+# Wyjście: ściąga dla menedżera okien albo innego pulpitu (pkt 18 planu): grupy „Programy”
+# i „Akcje” (zwykłe i Krohnkite) z obecnymi klawiszami „klawisze — co robi”, bez instrukcji
+# Ustawień systemowych KDE. Pomija wpisy bez obecnych klawiszy (odebrane), brak_programu
+# i wlasny. Bez pozycji: „Brak zmienionych skrótów.”.
+skroty_sciaga() {
+    local lista
+    lista="$(awk -F'\t' '
+        function pokaz(s) { gsub(/\037/, ", ", s); return s }
+        /^#/ || NF < 10 || $6 == "-" { next }
+        $1 == "program" {
+            nazwa = ($3 != "-") ? $3 : $2
+            co = ($4 == "_launch") ? "uruchom " nazwa : nazwa " › " ($5 != "-" ? $5 : $4)
+            p = p pokaz($6) " — " co ($10 != "-" ? " (" $10 ")" : "") "\n"
+            next
+        }
+        $1 == "zwykly" { a = a pokaz($6) " — " $3 " › " ($5 != "-" ? $5 : $4) "\n"; next }
+        $1 == "krohnkite" { a = a pokaz($6) " — " ($5 != "-" ? $5 : $4) "\n" }
+        END {
+            if (p != "") printf "\nProgramy\n%s", p
+            if (a != "") printf "\nAkcje\n%s", a
+        }
+    ')" || return
+    echo "Ściąga: skróty klawiszowe z KDE do przeniesienia do konfiguracji menedżera okien"
+    if [ -z "$lista" ]; then
+        printf '\nBrak zmienionych skrótów.\n'
+        return 0
+    fi
+    printf '%s\n' "$lista"
+    printf '\nMeta = klawisz Windows (Super). Wpisz te skróty w konfiguracji swojego menedżera okien,\nw jego składni.\n'
 }

@@ -23,6 +23,8 @@ source "$LIB/import.sh"
 source "$LIB/skroty.sh"
 # shellcheck source=lib/krohnkite.sh
 source "$LIB/krohnkite.sh"
+# shellcheck source=lib/pulpit.sh
+source "$LIB/pulpit.sh"
 
 WERSJA_FORMATU=1
 
@@ -135,6 +137,10 @@ eksport() {
     } >"$katalog/wybor.txt"
     zapisz_programy "$robocze/ranking" "$robocze" "$katalog/programy.tsv"
     {
+        printf '# id\tostatnie\n'
+        pulpit_uzywane <"$robocze/ranking"
+    } >"$katalog/pulpit.tsv"
+    {
         printf '# id\tinstalacja\tzrodlo\n'
         zrodla_flatpaki
     } >"$katalog/flatpaki.tsv"
@@ -164,7 +170,7 @@ eksport() {
 
 # Import (pkt 8–13 planu): paczki z repozytoriów, z AUR, z plików eksportu i Flatpaki.
 import() {
-    local katalog="" na_sucho=0 odpowiedzi="" tymczasowy baza_pacmana=""
+    local katalog="" na_sucho=0 odpowiedzi="" tymczasowy baza_pacmana="" pulpit rodzaj nazwy
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --na-sucho)
@@ -190,6 +196,12 @@ import() {
         echo "migracja: brak pliku odpowiedzi $odpowiedzi" >&2
         exit 1
     fi
+    # Pulpit nowego systemu przed aktualizacją (pkt 18 planu); jego rodzaj decyduje o części KDE.
+    pulpit="$(pulpit_rozpoznaj)"
+    rodzaj="${pulpit%%$'\t'*}"
+    nazwy="-"
+    [ "$rodzaj" != inny ] || nazwy="${pulpit#*$'\t'}"
+    pulpit_sprawdz "$rodzaj" "$nazwy" "$odpowiedzi" || exit 1
     tymczasowy="$(mktemp -d)"
     # shellcheck disable=SC2064 # ścieżka ma być wstawiona teraz
     trap "rm -rf '$tymczasowy'" EXIT
@@ -205,6 +217,7 @@ import() {
     if [ "$na_sucho" -eq 1 ]; then
         echo "Próba bez instalowania: nic nie zostanie zmienione." >&2
         import_raport "$katalog" <"$tymczasowy/wybrane"
+        pulpit_kde "$katalog" "$rodzaj" "$nazwy" --na-sucho
         return
     fi
     echo "Instaluję paczki z repozytoriów…" >&2
@@ -215,6 +228,7 @@ import() {
     import_instaluj_flatpak "$tymczasowy/po-pliki" "$katalog" ${odpowiedzi:+--noconfirm} >"$tymczasowy/po"
     echo "Import zakończony." >&2
     import_raport "$katalog" <"$tymczasowy/po"
+    pulpit_kde "$katalog" "$rodzaj" "$nazwy"
 }
 
 if [ "$(id -u)" -eq 0 ]; then

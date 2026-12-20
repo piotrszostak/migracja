@@ -1,0 +1,8 @@
+# klucz	wartosc
+enableMonocleLayout	false
+ignoreClass	yakuake,spectacle,Conky
+ignoreTitle	Okno\szapisu\tpliku
+screenGapBottom	10
+screenGapTop	4
+ignoreCaption	A\sB
+starySkrypt	1

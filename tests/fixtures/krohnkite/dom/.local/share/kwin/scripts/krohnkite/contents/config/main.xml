@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="">
+    <entry name="enableMonocleLayout" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="ignoreClass" type="String">
+      <default>krunner</default>
+    </entry>
+    <entry name="ignoreTitle" type="String">
+      <default></default>
+    </entry>
+    <entry name="ignoreCaption" type="String">
+      <default></default>
+    </entry>
+    <entry name="screenGapBottom" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="screenGapTop" type="Int">
+      <default>0</default>
+    </entry>
+  </group>
+</kcfg>

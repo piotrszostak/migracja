@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Atrapa busctl do testów. Nigdy nie woła prawdziwego busctl, więc nie przeładuje prawdziwego KWin.
+# Katalog z przygotowanymi danymi: $ATRAPA_KDE_KATALOG (wspólny z atrapami kwriteconfig6 i gdbus)
+#   wywolania   – tu atrapa dopisuje `busctl <argumenty>` (jedno wywołanie w linii)
+#   busctl-blad – gdy plik istnieje, atrapa kończy się błędem (kod 1), jak bez sesji Plasmy
+# Bez katalogu: komunikat „atrapa busctl: odmawiam” i kod 1.
+set -euo pipefail
+
+katalog="${ATRAPA_KDE_KATALOG:-}"
+if [ -z "$katalog" ] || [ ! -d "$katalog" ]; then
+    echo "atrapa busctl: odmawiam: brak katalogu ATRAPA_KDE_KATALOG ($*)" >&2
+    exit 1
+fi
+printf 'busctl %s\n' "$*" >>"$katalog/wywolania"
+if [ -e "$katalog/busctl-blad" ]; then
+    echo "Failed to connect to bus: No medium found" >&2
+    exit 1
+fi

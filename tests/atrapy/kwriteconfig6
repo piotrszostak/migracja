@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Atrapa kwriteconfig6 do testów. Nigdy nie woła prawdziwego kwriteconfig6 i nie zmienia kwinrc.
+# Katalog z przygotowanymi danymi: $ATRAPA_KDE_KATALOG (wspólny z atrapami busctl i gdbus)
+#   wywolania          – tu atrapa dopisuje `kwriteconfig6 <argumenty>` (jedno wywołanie w linii)
+#   kwriteconfig6-blad – gdy plik istnieje, atrapa kończy się błędem (kod 1)
+# Bez katalogu: komunikat „atrapa kwriteconfig6: odmawiam” i kod 1.
+set -euo pipefail
+
+katalog="${ATRAPA_KDE_KATALOG:-}"
+if [ -z "$katalog" ] || [ ! -d "$katalog" ]; then
+    echo "atrapa kwriteconfig6: odmawiam: brak katalogu ATRAPA_KDE_KATALOG ($*)" >&2
+    exit 1
+fi
+printf 'kwriteconfig6 %s\n' "$*" >>"$katalog/wywolania"
+if [ -e "$katalog/kwriteconfig6-blad" ]; then
+    echo "atrapa kwriteconfig6: błąd zapisu" >&2
+    exit 1
+fi
