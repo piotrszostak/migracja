@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Import na czystym systemie w kontenerze podman (pkt 7 planu): dwa przebiegi z plikiem odpowiedzi,
+# drugi powinien zastać wszystko zainstalowane. Uruchamia użytkownik poza izolacją agenta
+# (tam podman nie działa). Wynik trafia też do kontener-wynik/ w projekcie.
+# Użycie: tests/kontener [OBRAZ [KATALOG_EKSPORTU [PLIK_ODPOWIEDZI]]]
+set -euo pipefail
+
+# Wnętrze kontenera (jako root): zwykły użytkownik z sudo bez hasła – tylko w kontenerze,
+# bo migracja odmawia pracy jako root – i dwa przebiegi importu jako on.
+wnetrze() {
+    set -euo pipefail
+    echo "== Przygotowanie: sudo i użytkownik tester"
+    pacman -Syu --noconfirm --needed sudo
+    useradd -m tester
+    echo 'tester ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/tester
+    cp -R /eksport /home/tester/eksport
+    cp /odpowiedzi /home/tester/odpowiedzi
+    chown -R tester: /home/tester
+    local przebieg kod
+    for przebieg in 1 2; do
+        echo "== Przebieg $przebieg: migracja import --odpowiedzi"
+        kod=0
+        sudo -u tester -H /migracja/bin/migracja import --odpowiedzi /home/tester/odpowiedzi \
+            /home/tester/eksport || kod=$?
+        echo "== Przebieg $przebieg: kod wyjścia $kod"
+    done
+}
+
+projekt="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+obraz="${1:-docker.io/library/archlinux:latest}"
+eksport="$(realpath "${2:-$projekt/eksport-proba}")"
+odpowiedzi="$(realpath "${3:-$projekt/tests/kontener-odpowiedzi.txt}")"
+
+if ! command -v podman >/dev/null; then
+    echo "kontener: brak programu podman" >&2
+    exit 1
+fi
+if [ ! -f "$eksport/wersja" ]; then
+    echo "kontener: $eksport nie wygląda na katalog eksportu (brak pliku wersja)" >&2
+    exit 1
+fi
+if [ "$(id -u)" -eq 0 ]; then
+    echo "kontener: uruchom jako zwykły użytkownik (podman bez roota)" >&2
+    exit 1
+fi
+
+mkdir -p "$projekt/kontener-wynik"
+log="$projekt/kontener-wynik/$(date +%Y%m%d-%H%M%S).log"
+echo "Obraz: $obraz, eksport: $eksport, odpowiedzi: $odpowiedzi" | tee "$log"
+podman run --rm \
+    -v "$projekt:/migracja:ro" \
+    -v "$eksport:/eksport:ro" \
+    -v "$odpowiedzi:/odpowiedzi:ro" \
+    "$obraz" bash -c "$(declare -f wnetrze); wnetrze" 2>&1 | tee -a "$log"
+echo "Zapisano: $log"

@@ -10,6 +10,7 @@ key.properties
 .claude/settings.local.json
 # wyniki próbnych eksportów
 /eksport*/
+/kontener-wynik/
 HANDOVER.md
 # Robocze prototypy i raporty połączeń kontenera
 _prototyp/

@@ -1,0 +1,11 @@
+# Odpowiedzi do tests/kontener: kilka lekkich programów z repo, yay (na Archu tylko AUR)
+# i cachy-update (tylko w repo CachyOS), plus zgody, o które import pyta na czystym Archu.
+btop
+nnn
+neovim
+yay
+cachy-update
+@aktualizuj
+@kontynuuj-bez-repo
+@kontynuuj-bez-pulpitu
+@zbuduj-yay
