@@ -19,7 +19,7 @@ bazie paczek.
 Pobierz narzędzie i zapisz eksport na pendrive (albo inny dysk, który przeniesiesz):
 
 ```bash
-git clone git@github.com:piotrszostak/migracja.git ~/migracja
+git clone https://github.com/piotrszostak/migracja.git ~/migracja
 ```
 
 ```bash
