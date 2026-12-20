@@ -251,7 +251,9 @@ Odebrane klawisze
     # Angielskie nazwy z Plasmy 6 (nagranie użytkownika, 2026-12-20).
     [[ "$output" == *"KWin Scripts"* ]]
     [[ "$output" == *'„Apply”'* ]]
-    [[ "$output" == *"Add New → Application"* ]]
+    [[ "$output" == *"Add New → Application…"* ]]
+    # Polska nazwa grupy ze źródeł KDE (systemsettings, Name[pl]=Okna).
+    [[ "$output" == *"Okna → Skrypty KWin"* ]]
 }
 
 @test "lista: nieistniejący i własny program nie trafiają na listę, nagłówek komentarza pominięty" {

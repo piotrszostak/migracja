@@ -145,4 +145,4 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 
 ## 2026-12-20 — nazwy przycisków w instrukcjach
 - Wybór użytkownika: **nazwy polskie i angielskie** w README („Przed importem”) i w instrukcji listy skrótów, bo Plasma użytkownika jest po angielsku, a nowy system może być w innym języku. Odrzucone: tylko angielskie (nie pasuje do polskiej Plasmy), zostawić polskie (nie pasuje do obecnej).
-- Potwierdzone na nagraniu z Plasmy 6: Window Behavior/KWin Scripts, „Get New…”, „Install from File…”, „Apply”. *Założenie agenta:* nazwa grupy „Window Management”, ekran „Keyboard → Shortcuts” i „Add New → Application” – nie było ich na nagraniu.
+- Potwierdzone na nagraniu z Plasmy 6: KWin Scripts, „Get New…”, „Install from File…”, „Apply”. Ze źródeł KDE (invent.kde.org, master): grupa „Window Management” / po polsku „Okna” (nie „Zarządzanie oknami” – poprawione), „Keyboard → Shortcuts” / „Klawiatura → Skróty”, przycisk „Add New” z pozycją „Application…”. *Niesprawdzone:* polskie tłumaczenia przycisków („Pobierz nowe skrypty…”, „Dodaj nowy → Aplikacja…”, „Zastosuj”) – są w osobnym repozytorium tłumaczeń.
