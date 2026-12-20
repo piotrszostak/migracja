@@ -1,0 +1,3 @@
+# Wybrane programy (id), jedno w linii. Ten sam format przyjmuje --odpowiedzi.
+htop
+neofetch

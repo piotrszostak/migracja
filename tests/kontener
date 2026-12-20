@@ -3,6 +3,8 @@
 # drugi powinien zastać wszystko zainstalowane. Uruchamia użytkownik poza izolacją agenta
 # (tam podman nie działa). Wynik trafia też do kontener-wynik/ w projekcie.
 # Użycie: tests/kontener [OBRAZ [KATALOG_EKSPORTU [PLIK_ODPOWIEDZI]]]
+# OBRAZ: arch (domyślny), cachyos albo pełna nazwa obrazu. KATALOG_EKSPORTU: aur to mały eksport
+# z jedną paczką z repo i jedną tylko z AUR (ścieżka budowy yay); domyślny eksport-proba/.
 set -euo pipefail
 
 # Wnętrze kontenera (jako root): zwykły użytkownik z sudo bez hasła – tylko w kontenerze,
@@ -27,8 +29,15 @@ wnetrze() {
 }
 
 projekt="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-obraz="${1:-docker.io/library/archlinux:latest}"
-eksport="$(realpath "${2:-$projekt/eksport-proba}")"
+obraz="${1:-arch}"
+case "$obraz" in
+    arch) obraz=docker.io/library/archlinux:latest ;;
+    # v3 jak repo cachyos-extra-v3 na starym systemie; procesor musi mieć x86-64-v3.
+    cachyos) obraz=docker.io/cachyos/cachyos-v3:latest ;;
+esac
+eksport="${2:-$projekt/eksport-proba}"
+[ "$eksport" = aur ] && eksport="$projekt/tests/fixtures/kontener-aur"
+eksport="$(realpath "$eksport")"
 odpowiedzi="$(realpath "${3:-$projekt/tests/kontener-odpowiedzi.txt}")"
 
 if ! command -v podman >/dev/null; then
