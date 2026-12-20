@@ -197,6 +197,20 @@ EOF2
     done
 }
 
+@test "eksport: okna whiptail czarno-białe, własne NEWT_COLORS użytkownika wygrywa" {
+    export ATRAPA_WHIPTAIL_KATALOG="$BATS_TEST_TMPDIR/whiptail"
+    mkdir -p "$ATRAPA_WHIPTAIL_KATALOG"
+    run --separate-stderr env -u NEWT_COLORS "$KATALOG_PROJEKTU/bin/migracja" eksport "$EKSPORT"
+    [ "$status" -eq 0 ]
+    grep -q 'listbox=black,white' "$ATRAPA_WHIPTAIL_KATALOG/kolory.1"
+    grep -q 'actlistbox=white,black' "$ATRAPA_WHIPTAIL_KATALOG/kolory.1"
+
+    rm -f "${ATRAPA_WHIPTAIL_KATALOG:?}"/*
+    run --separate-stderr env NEWT_COLORS='root=red,red' "$KATALOG_PROJEKTU/bin/migracja" eksport "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$ATRAPA_WHIPTAIL_KATALOG/kolory.1")" = 'root=red,red' ]
+}
+
 @test "eksport: anulowanie okna przerywa eksport bez zapisu wyboru" {
     export ATRAPA_WHIPTAIL_KATALOG="$BATS_TEST_TMPDIR/whiptail"
     mkdir -p "$ATRAPA_WHIPTAIL_KATALOG"

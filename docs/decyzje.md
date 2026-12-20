@@ -158,3 +158,8 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 
 ## 2026-12-20 — dostawcy zależności przy imporcie
 - Wybór użytkownika: **zostawić jak jest.** W zwykłym imporcie (bez `--odpowiedzi`) pacman sam pyta o dostawcę (np. `jack2` czy `pipewire-jack`), a domyślnego wybiera tylko w trybie `--odpowiedzi` (`--noconfirm`), czyli w testach w kontenerze. To znane ograniczenie testów, nie błąd. Odrzucone: zapisywać w eksporcie zainstalowanych dostawców i podawać ich pacmanowi wprost (średnia zmiana w eksporcie i imporcie, nowy plik eksportu), tylko wypisać różnice w raporcie po imporcie.
+
+## 2026-12-20 — okna whiptail: kodowanie i kolory
+- Zgłoszenie użytkownika (zrzut): w oknie eksportu „przenie<9B><87>” zamiast „przenieść” oraz szary tekst na błękitnej liście nie do przeczytania.
+- *Założenie agenta:* gdy kodowanie nie jest UTF-8 (terminal bez ustawionego języka), `bin/migracja` ustawia `LC_CTYPE=C.UTF-8` (i `LC_ALL`, jeśli jest ustawione). C.UTF-8 jest wbudowane w glibc. Odrzucone: ustawiać kodowanie przy każdym wywołaniu whiptail (wiele miejsc).
+- Wybór użytkownika: **okna czarno-białe** przez `NEWT_COLORS` (lista czarna na białym, kursor biały na czarnym, okno czarne na jasnoszarym); własne `NEWT_COLORS` użytkownika wygrywa. Odrzucone: ciemny zestaw (zależny od tego, jak motyw pokazuje żółty i niebieski), zmiana samej listy.

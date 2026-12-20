@@ -7,6 +7,7 @@
 #   odpowiedz.N   – wynik N-tego wywołania, wypisywany na stderr jak u prawdziwego whiptail;
 #                   brak pliku = pusty wynik (nic nie zaznaczone)
 #   znaki.N       – kodowanie znaków (`locale charmap`) w chwili N-tego wywołania (zapisuje atrapa)
+#   kolory.N      – zmienna NEWT_COLORS w chwili N-tego wywołania (zapisuje atrapa)
 #   anuluj.N      – gdy istnieje, N-te wywołanie kończy się kodem 1 (Cancel) bez wyniku
 set -euo pipefail
 
@@ -22,6 +23,7 @@ for argument in "$@"; do
     printf '%s\n' "${argument//$'\n'/\\n}"
 done >"$katalog/argumenty.$numer"
 locale charmap >"$katalog/znaki.$numer" 2>/dev/null
+printf '%s\n' "${NEWT_COLORS:-}" >"$katalog/kolory.$numer"
 
 [ ! -e "$katalog/anuluj.$numer" ] || exit 1
 [ ! -f "$katalog/odpowiedz.$numer" ] || cat "$katalog/odpowiedz.$numer" >&2

@@ -37,6 +37,29 @@ if [ "$(locale charmap 2>/dev/null)" != UTF-8 ]; then
     [ -z "${LC_ALL:-}" ] || export LC_ALL=C.UTF-8
 fi
 
+# Okna whiptail czarno-białe: domyślne kolory zależą od motywu terminala i bywają nieczytelne
+# (szary tekst na błękitnym). Własne NEWT_COLORS użytkownika zostaje.
+: "${NEWT_COLORS:=root=black,lightgray
+window=black,lightgray
+border=black,lightgray
+shadow=black,black
+title=black,lightgray
+textbox=black,lightgray
+helpline=white,black
+roottext=black,lightgray
+button=black,white
+actbutton=white,black
+compactbutton=black,lightgray
+checkbox=black,white
+actcheckbox=white,black
+listbox=black,white
+actlistbox=white,black
+sellistbox=black,white
+actsellistbox=white,black
+entry=black,white
+disentry=black,lightgray}"
+export NEWT_COLORS
+
 uzycie() {
     echo "Użycie: migracja eksport [--odpowiedzi PLIK] KATALOG" >&2
     echo "        migracja import [--na-sucho] [--odpowiedzi PLIK] KATALOG" >&2
