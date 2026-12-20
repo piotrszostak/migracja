@@ -27,6 +27,7 @@ Krohnkite. Lista skrótów do ręcznego ustawienia na nowym systemie jest w
 Na Plasmie zainstaluj i włącz Krohnkite, zanim uruchomisz import: import tylko przenosi jego
 ustawienia, sam go nie instaluje. W Ustawieniach systemowych: Zarządzanie oknami → Skrypty
 KWin → „Pobierz nowe skrypty…” → Krohnkite, potem zaznacz go na liście i kliknij „Zastosuj”.
+Po angielsku: Window Management → KWin Scripts → „Get New…” → Krohnkite, zaznacz, „Apply”.
 Bez tego import napisze w części „Krohnkite”, że go nie ma, i każe uruchomić import ponownie
 (programy instaluje i tak).
 

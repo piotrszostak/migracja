@@ -210,7 +210,7 @@ Kopia danych z katalogu domowego też jest poza zakresem: robi ją istniejący `
 
 ## Stan
 - Etapy: kroki 0–7 zrobione; **teraz** krok 8 (domknięcie); później: przeprowadzka na prawdziwym systemie (robi użytkownik).
-- Krok 8: usługi – zrobione; README – zrobione; końcowy przegląd `/code-review low` – zrobiony (całe `lib/` i `bin/`, dwa znaleziska naprawione z testem); nazwy przycisków na Plasmie 6 – czeka na użytkownika (zrzut ekranu albo potwierdzenie).
+- Krok 8: usługi – zrobione; README – zrobione; końcowy przegląd `/code-review low` – zrobiony (całe `lib/` i `bin/`, dwa znaleziska naprawione z testem); nazwy przycisków na Plasmie 6 – zrobione 2026-12-20 z nagrania użytkownika (Plasma po angielsku: KWin Scripts, „Get New…”, „Apply” potwierdzone; teksty podają nazwy polskie i angielskie). Ekranu Skróty nie było na nagraniu.
 
 ## Kroki
 Każdy krok to cienki plaster ze sprawdzeniem i commitem. Najpierw paczki, potem KDE: po kroku 5 narzędzie nadaje się już do przeprowadzki.

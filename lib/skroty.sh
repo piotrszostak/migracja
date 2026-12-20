@@ -321,16 +321,18 @@ skroty_lista() {
     cat <<'KONIEC'
 
 Jak ustawić
+Nazwy w Ustawieniach systemowych po polsku, w nawiasie po angielsku.
 1. Otwórz edytor skrótów komendą: systemsettings kcm_keys
-   (albo Ustawienia systemowe → Klawiatura → Skróty).
+   (albo Ustawienia systemowe → Klawiatura → Skróty; Keyboard → Shortcuts).
 2. Zwykły skrót: wpisz opis akcji w wyszukiwarkę, wybierz akcję, dodaj własny skrót
    i naciśnij klawisz. Odebrany klawisz: usuń skrót domyślny.
 3. Skrót programu: wyszukaj program po nazwie. Gdy go nie ma na liście:
-   „Dodaj nowy → Aplikacja”, wybierz program i ustaw klawisz.
+   „Dodaj nowy → Aplikacja” (Add New → Application), wybierz program i ustaw klawisz.
 4. Gdy klawisz jest zajęty, KDE zapyta, czy odebrać go innej akcji.
-5. Krohnkite: najpierw zainstaluj go i włącz (Ustawienia systemowe → Zarządzanie oknami →
-   Skrypty KWin). Jego skróty pojawią się dopiero wtedy, w grupie KWin, pod hasłem „Krohnkite”.
-6. Zmiany zapisuje przycisk „Zastosuj”.
+5. Krohnkite: najpierw zainstaluj go i włącz (Zarządzanie oknami → Skrypty KWin;
+   Window Management → KWin Scripts). Jego skróty pojawią się dopiero wtedy, w grupie KWin,
+   pod hasłem „Krohnkite”.
+6. Zmiany zapisuje przycisk „Zastosuj” („Apply”).
 KONIEC
 }
 

@@ -248,6 +248,10 @@ Odebrane klawisze
     [[ "$output" == *"Dodaj nowy → Aplikacja"* ]]
     [[ "$output" == *"Skrypty KWin"* ]]
     [[ "$output" == *"Zastosuj"* ]]
+    # Angielskie nazwy z Plasmy 6 (nagranie użytkownika, 2026-12-20).
+    [[ "$output" == *"KWin Scripts"* ]]
+    [[ "$output" == *'„Apply”'* ]]
+    [[ "$output" == *"Add New → Application"* ]]
 }
 
 @test "lista: nieistniejący i własny program nie trafiają na listę, nagłówek komentarza pominięty" {
