@@ -47,4 +47,11 @@ przygotuj_przyklad_uzywania() {
     cp -R "$przyklad/curl" "$ATRAPA_CURL_KATALOG"
     sed "s|@ROOT@|$MIGRACJA_ROOT|; s|@BIN@|$BIN|" "$przyklad/pacman/wlasciciele.szablon" \
         >"$ATRAPA_PACMAN_KATALOG/wlasciciele"
+
+    # Usługi: systemowe z nagranego systemctl, jedna usługa użytkownika włączona dowiązaniem.
+    export ATRAPA_SYSTEMCTL_KATALOG="$BATS_TEST_TMPDIR/systemctl"
+    mkdir -p "$ATRAPA_SYSTEMCTL_KATALOG" "$HOME/.config/systemd/user/default.target.wants"
+    cp "$BATS_TEST_DIRNAME/fixtures/uslugi/lista-system" "$ATRAPA_SYSTEMCTL_KATALOG/"
+    ln -s /usr/lib/systemd/user/syncthing.service \
+        "$HOME/.config/systemd/user/default.target.wants/syncthing.service"
 }

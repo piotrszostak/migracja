@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Atrapa systemctl do testów. Zna tylko odczyt: `list-unit-files --state=enabled` (usługi
+# systemowe) i `is-enabled USŁUGA` (systemowe albo z --user); opcje --root=, --no-pager i
+# --no-legend przyjmuje i pomija. Każde inne polecenie (enable, start…) odmawia z kodem 1, więc
+# test wykryje próbę włączenia usługi.
+# Katalog z przygotowanymi danymi: $ATRAPA_SYSTEMCTL_KATALOG
+#   lista-system       – wyjście list-unit-files (nagrane z prawdziwego systemctl 262, bez legendy)
+#   stany-system       – <usługa>\t<stan> dla is-enabled; nieznana usługa: not-found (kod 4);
+#                        stan `-`: puste wyjście i kod 1
+#   stany-uzytkownik   – to samo dla --user
+#   wywolania          – tu atrapa dopisuje `systemctl <argumenty>` (jedno wywołanie w linii)
+# is-enabled kończy się kodem 0 tylko dla stanu enabled, jak prawdziwy.
+set -euo pipefail
+
+katalog="${ATRAPA_SYSTEMCTL_KATALOG:-}"
+if [ -z "$katalog" ] || [ ! -d "$katalog" ]; then
+    echo "atrapa systemctl: odmawiam: brak katalogu ATRAPA_SYSTEMCTL_KATALOG ($*)" >&2
+    exit 1
+fi
+printf 'systemctl %s\n' "$*" >>"$katalog/wywolania"
+
+zakres=system polecenie="" argumenty=()
+for a in "$@"; do
+    case "$a" in
+        --user) zakres=uzytkownik ;;
+        --root=* | --no-pager | --no-legend | --state=enabled) ;;
+        -*)
+            echo "atrapa systemctl: nieznana opcja $a" >&2
+            exit 1
+            ;;
+        *)
+            if [ -z "$polecenie" ]; then polecenie="$a"; else argumenty+=("$a"); fi
+            ;;
+    esac
+done
+
+case "$zakres/$polecenie" in
+    system/list-unit-files)
+        cat "$katalog/lista-system"
+        ;;
+    */is-enabled)
+        [ "${#argumenty[@]}" -eq 1 ] || {
+            echo "atrapa systemctl: is-enabled tylko z jedną usługą" >&2
+            exit 1
+        }
+        stan=""
+        if [ -f "$katalog/stany-$zakres" ]; then
+            stan="$(awk -F '\t' -v u="${argumenty[0]}" '$1 == u { print $2; exit }' "$katalog/stany-$zakres")"
+        fi
+        case "$stan" in
+            enabled) echo enabled ;;
+            '' | not-found)
+                echo not-found
+                exit 4
+                ;;
+            # Stan `-` w pliku: nic na stdout, jak starsze systemd przy nieznanej usłudze.
+            -) exit 1 ;;
+            *)
+                echo "$stan"
+                exit 1
+                ;;
+        esac
+        ;;
+    *)
+        echo "atrapa systemctl: odmawiam: $*" >&2
+        exit 1
+        ;;
+esac

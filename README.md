@@ -75,6 +75,7 @@ wartości to `-`. Import czyta te pliki parserem, nigdy przez `source`.
 | `krohnkite-wersja` | wersja Krohnkite ze starego systemu albo `-`, gdy go nie było |
 | `krohnkite.tsv` | `klucz`, `wartosc` – sekcja `[Script-krohnkite]` z `kwinrc`; wartość w zapisie KConfig, tak jak w pliku (np. `\s` to spacja) |
 | `pulpit.tsv` | `id`, `ostatnie` – używane części pulpitu Plasma (grupa `plasma`); brak pliku w starszym eksporcie = brak przypomnienia |
+| `uslugi.tsv` | `zakres` (`system` albo `uzytkownik`), `usluga` – usługi włączone ręcznie: systemowe włączone wbrew domyślnemu ustawieniu (preset), użytkownika z dowiązań w `~/.config/systemd/user/*.wants`; import tylko je wypisuje z komendami, nigdy nie włącza; brak pliku w starszym eksporcie = komunikat |
 | `skroty-sciaga.txt` | zapisuje import na innym pulpicie niż Plasma: ściąga skrótów do konfiguracji menedżera okien |
 | `surowe/` | `pacman-Q.txt`, `pacman-Qqe.txt`, `pacman-Qqm.txt`, `flatpak-list.txt` – nieobrobione listy na wypadek błędu w rankingu |
 

@@ -145,6 +145,11 @@ EOF2
     run ! grep -qP '\tplasma-desktop\t' "$EKSPORT/programy.tsv"
     # pulpit.tsv: tylko używane części Plasmy; plasma-desktop w przykładzie nie ma śladów użycia.
     [ "$(cat "$EKSPORT/pulpit.tsv")" = "$(printf '# id\tostatnie')" ]
+    # uslugi.tsv: systemowe włączone wbrew domyślnemu ustawieniu i usługi użytkownika.
+    [ "$(head -1 "$EKSPORT/uslugi.tsv")" = "$(printf '# zakres\tusluga')" ]
+    grep -qxP 'system\tbluetooth\.service' "$EKSPORT/uslugi.tsv"
+    grep -qxP 'uzytkownik\tsyncthing\.service' "$EKSPORT/uslugi.tsv"
+    run ! grep -q 'systemd-timesyncd' "$EKSPORT/uslugi.tsv"
     [ "$(head -1 "$EKSPORT/programy.tsv")" = "$(printf '# status\tkategoria\tid\ttyp\twynik\tkde\tterminal\tostatnie\tpowod\trepo')" ]
     grep -qxP 'com\.brave\.Browser\tsystem\tflathub' "$EKSPORT/flatpaki.tsv"
     grep -qxP 'flathub\thttps://dl\.flathub\.org/repo/\tsystem' "$EKSPORT/zrodla-flatpak.tsv"
@@ -428,6 +433,25 @@ dodaj_kde_do_eksportu() {
     [[ "$output" == *"Krohnkite pominięty"* ]]
     [[ "$output" == *"  spectacle (ostatnio 2025-12-06)"* ]]
     [[ "$output" != *"zainstaluj i włącz Krohnkite"* ]]
+}
+
+@test "import --na-sucho: na końcu usługi do włączenia ręcznie, żadna nie jest włączana" {
+    przygotuj_nowy_system
+    dodaj_kde_do_eksportu
+    printf '# zakres\tusluga\nsystem\tbluetooth.service\nuzytkownik\tsyncthing.service\n' >"$EKSPORT/uslugi.tsv"
+    printf 'bluetooth.service\tdisabled\n' >"$ATRAPA_SYSTEMCTL_KATALOG/stany-system"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Skróty klawiszowe"*"== Usługi =="*"  sudo systemctl enable --now bluetooth.service"* ]]
+    grep -qxF '  syncthing.service (użytkownika)' <<<"$output"
+    run ! grep -v -e ' is-enabled ' "$ATRAPA_SYSTEMCTL_KATALOG/wywolania"
+}
+
+@test "import --na-sucho: eksport bez uslugi.tsv (starszy) – komunikat zamiast listy usług" {
+    przygotuj_nowy_system
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" import --na-sucho "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Eksport nie ma zapisanych usług (starszy eksport)."* ]]
 }
 
 @test "import --odpowiedzi bez pulpitu i bez @kontynuuj-bez-pulpitu – kod 1 przed aktualizacją" {

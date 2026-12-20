@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Migracja paczek i ustawień KDE między systemami na Archu (plan: docs/plan.md).
 # Tryb eksport: używanie programów, raport, wybór w whiptail, zmienione skróty KDE i Krohnkite
-# oraz zapis katalogu eksportu (format: README.md). Tryb import: rozpoznanie źródeł na nowym systemie i instalacja paczek z repozytoriów i AUR.
+# oraz usługi włączone ręcznie, zapis katalogu eksportu (format: README.md). Tryb import: rozpoznanie źródeł na nowym systemie i instalacja paczek z repozytoriów i AUR.
 set -euo pipefail
 
 LIB="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib" && pwd)"
@@ -25,6 +25,8 @@ source "$LIB/skroty.sh"
 source "$LIB/krohnkite.sh"
 # shellcheck source=lib/pulpit.sh
 source "$LIB/pulpit.sh"
+# shellcheck source=lib/uslugi.sh
+source "$LIB/uslugi.sh"
 
 WERSJA_FORMATU=1
 
@@ -141,6 +143,10 @@ eksport() {
         pulpit_uzywane <"$robocze/ranking"
     } >"$katalog/pulpit.tsv"
     {
+        printf '# zakres\tusluga\n'
+        uslugi_zbierz
+    } >"$katalog/uslugi.tsv"
+    {
         printf '# id\tinstalacja\tzrodlo\n'
         zrodla_flatpaki
     } >"$katalog/flatpaki.tsv"
@@ -218,6 +224,7 @@ import() {
         echo "Próba bez instalowania: nic nie zostanie zmienione." >&2
         import_raport "$katalog" <"$tymczasowy/wybrane"
         pulpit_kde "$katalog" "$rodzaj" "$nazwy" --na-sucho
+        uslugi_import "$katalog"
         return
     fi
     echo "Instaluję paczki z repozytoriów…" >&2
@@ -229,6 +236,7 @@ import() {
     echo "Import zakończony." >&2
     import_raport "$katalog" <"$tymczasowy/po"
     pulpit_kde "$katalog" "$rodzaj" "$nazwy"
+    uslugi_import "$katalog"
 }
 
 if [ "$(id -u)" -eq 0 ]; then
