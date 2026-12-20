@@ -180,6 +180,23 @@ pipewire
 EOF2
 }
 
+@test "eksport: okna whiptail w UTF-8 także bez ustawionego języka w terminalu" {
+    # Bez UTF-8 whiptail pokazuje „ś” i „ć” jako krzaczki „<9B>”, „<87>”.
+    export ATRAPA_WHIPTAIL_KATALOG="$BATS_TEST_TMPDIR/whiptail"
+    mkdir -p "$ATRAPA_WHIPTAIL_KATALOG"
+    local jezyk
+    for jezyk in brak C; do
+        rm -f "${ATRAPA_WHIPTAIL_KATALOG:?}"/*
+        if [ "$jezyk" = brak ]; then
+            run --separate-stderr env -u LC_ALL -u LC_CTYPE -u LANG "$KATALOG_PROJEKTU/bin/migracja" eksport "$EKSPORT"
+        else
+            run --separate-stderr env -u LC_CTYPE -u LANG LC_ALL=C "$KATALOG_PROJEKTU/bin/migracja" eksport "$EKSPORT"
+        fi
+        [ "$status" -eq 0 ]
+        [ "$(cat "$ATRAPA_WHIPTAIL_KATALOG/znaki.1")" = UTF-8 ]
+    done
+}
+
 @test "eksport: anulowanie okna przerywa eksport bez zapisu wyboru" {
     export ATRAPA_WHIPTAIL_KATALOG="$BATS_TEST_TMPDIR/whiptail"
     mkdir -p "$ATRAPA_WHIPTAIL_KATALOG"

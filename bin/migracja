@@ -30,6 +30,13 @@ source "$LIB/uslugi.sh"
 
 WERSJA_FORMATU=1
 
+# Bez kodowania UTF-8 (terminal bez ustawionego języka) whiptail pokazuje polskie litery jako
+# krzaczki „<9B>”. C.UTF-8 jest wbudowane w glibc, więc istnieje na każdym Archu.
+if [ "$(locale charmap 2>/dev/null)" != UTF-8 ]; then
+    export LC_CTYPE=C.UTF-8
+    [ -z "${LC_ALL:-}" ] || export LC_ALL=C.UTF-8
+fi
+
 uzycie() {
     echo "Użycie: migracja eksport [--odpowiedzi PLIK] KATALOG" >&2
     echo "        migracja import [--na-sucho] [--odpowiedzi PLIK] KATALOG" >&2
