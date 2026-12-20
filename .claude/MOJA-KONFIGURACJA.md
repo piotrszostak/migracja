@@ -16,3 +16,7 @@ Następny przegląd zasad (`/przeglad-zasad`): 2027-01-17.
 - `CLAUDE.md`: pułapka o `systemctl` bez `--root` w izolacji (dodane 2026-12-20).
 - Zdalne repo: prywatne `origin` na GitHubie (2026-12-18); `CLAUDE.md` każe przypominać o `git push` zamiast proponować kopię.
 - Formatowanie shfmt: włączone 2026-12-17 (`shfmt -i 4 -ci` w `tests/sprawdz`, zasada w `CLAUDE.md`, „Ten projekt”).
+
+## Zmiany z edytora
+
+- 2026-12-20: aktualizacja z centrali a914e5a → d2e30c8, naniesione proste zmiany: 2 (dla agenta zostały: 1)
