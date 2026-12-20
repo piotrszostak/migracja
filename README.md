@@ -18,28 +18,32 @@ Zapisuje też zmienione skróty KDE (tylko czyta `~/.config/kglobalshortcutsrc`)
 Krohnkite. Lista skrótów do ręcznego ustawienia na nowym systemie jest w
 `KATALOG/skroty-do-ustawienia.txt`.
 
-`--odpowiedzi PLIK` zamiast okienek czyta wybór z pliku (format jak `wybor.txt` niżej).
+`--odpowiedzi PLIK` zamiast okienek czyta wybór z pliku (opis niżej, „Plik odpowiedzi”).
 
 ## Import (nowy system)
 
+### Przed importem
+
+Na Plasmie zainstaluj i włącz Krohnkite, zanim uruchomisz import: import tylko przenosi jego
+ustawienia, sam go nie instaluje. W Ustawieniach systemowych: Zarządzanie oknami → Skrypty
+KWin → „Pobierz nowe skrypty…” → Krohnkite, potem zaznacz go na liście i kliknij „Zastosuj”.
+Bez tego import napisze w części „Krohnkite”, że go nie ma, i każe uruchomić import ponownie
+(programy instaluje i tak).
+
 ```bash
 bin/migracja import --na-sucho KATALOG
+bin/migracja import KATALOG
 ```
 
-Próba bez instalowania: dla każdego wybranego programu ustala źródło na nowym systemie
-(repo dystrybucji > core/extra/multilib > repo dodatkowe > AUR = Flatpak, na końcu plik paczki
-z eksportu) i wypisuje, co i skąd zostałoby zainstalowane, co już jest, czemu brakuje
-repozytorium i czego nie ma skąd wziąć. Instalowanie jeszcze nie jest gotowe.
+Pierwsza komenda to próba bez instalowania: dla każdego wybranego programu ustala źródło na
+nowym systemie (repo dystrybucji > core/extra/multilib > repo dodatkowe > AUR = Flatpak, na
+końcu plik paczki z eksportu) i wypisuje, co i skąd zostałoby zainstalowane, co już jest,
+czemu brakuje repozytorium i czego nie ma skąd wziąć. Niczego nie zmienia. Druga instaluje.
 
 Gdy jakiś program jest tylko w repozytorium, którego nowy system nie ma (np. wyłączony
 `multilib`), import najpierw pokazuje okno z listą repozytoriów i programów: „Przerwij” (włącz
 albo dodaj repozytorium i uruchom import ponownie) albo „Kontynuuj bez nich” (zostaną na liście
 końcowej). Potem okno wyboru źródła dla par zamiennik z repo / oryginał z AUR albo Flatpaka.
-
-`--odpowiedzi PLIK` zamiast okienek czyta wybór źródła z pliku (id programów, jedno w linii).
-Linia `@kontynuuj-bez-repo` oznacza „Kontynuuj bez nich”; bez niej import się zatrzyma.
-Bez `--na-sucho` linia `@aktualizuj` to zgoda na `sudo pacman -Syu`, a `@zbuduj-yay` – na
-budowę yay z AUR, gdy na nowym systemie nie ma yay ani paru, także w repozytoriach.
 
 Na starcie import rozpoznaje pulpit nowego systemu. Plasma (zainstalowany `plasma-desktop`):
 na końcu ustawia Krohnkite (gdy jest zainstalowany i włączony; przedtem kopia
@@ -47,11 +51,57 @@ na końcu ustawia Krohnkite (gdy jest zainstalowany i włączony; przedtem kopia
 Inny pulpit albo menedżer okien (sesje logowania w `/usr/share/wayland-sessions` i
 `/usr/share/xsessions`): Krohnkite pominięty, skróty jako ściąga w `KATALOG/skroty-sciaga.txt`
 i przypomnienie o używanych częściach Plasmy. Gdy nic nie rozpoznano, okno „Kontynuuj” /
-„Przerwij”; w pliku odpowiedzi zgodę daje linia `@kontynuuj-bez-pulpitu`.
+„Przerwij”.
 
-Import bez `--na-sucho` instaluje już paczki z repozytoriów i z AUR (przez yay albo paru;
-gdy ich nie ma, najpierw instaluje yay z repozytorium albo buduje go z AUR po pokazaniu
-przepisu PKGBUILD). Paczki z pliku i Flatpaki trafiają na razie na listę „Nie zainstalowano”.
+Import bez `--na-sucho` najpierw pyta o aktualizację systemu (`sudo pacman -Syu`), potem
+instaluje paczki z repozytoriów, z AUR (przez yay albo paru; gdy ich nie ma, najpierw instaluje
+yay z repozytorium albo buduje go z AUR po pokazaniu przepisu PKGBUILD), pliki paczek
+z `KATALOG/paczki/` i Flatpaki (brakujące źródło Flatpaka dodaje z adresem z eksportu). Co się
+nie udało, trafia na listę „Nie zainstalowano” z powodem.
+
+### Usługi
+
+Na końcu importu część „Usługi” porównuje usługi systemd włączone ręcznie na starym systemie
+(`uslugi.tsv`) ze stanem nowego. Niczego nie włącza: wypisuje, ile już jest włączonych, gotowe
+komendy (`sudo systemctl enable --now …`, dla usług użytkownika `systemctl --user …`) dla
+reszty i listę usług, których tu nie ma (najpierw zainstaluj program, który je dostarcza).
+Usługę zamaskowaną poprzedza komenda `unmask`. Przejrzyj listę i uruchom tylko te komendy,
+których potrzebujesz.
+
+## Plik odpowiedzi (`--odpowiedzi PLIK`)
+
+Zamiast okienek wybory są czytane z pliku. Przydaje się, gdy powtarzasz eksport albo import
+z tymi samymi wyborami (np. po przerwaniu) i w testach. Format:
+
+- jedna pozycja w linii; spacje na brzegach linii są pomijane, tak samo puste linie i linie
+  od `#` (komentarz);
+- id programu (nazwa paczki albo id Flatpaka, jak w `wybor.txt`) – program zaznaczony;
+- linia od `@` – zgoda na krok, który w okienku wymagałby kliknięcia (lista niżej).
+
+Eksport: plik to lista programów do przeniesienia, czyli dokładnie format `wybor.txt` – można
+podać `wybor.txt` z poprzedniego eksportu. Id, którego nie ma na listach, daje ostrzeżenie
+i jest pomijane.
+
+Import: id wybierają źródło w parach „zamiennik z repo / oryginał z AUR albo Flatpaka”. Wpisz
+jeden program z pary; wpisanie obu kończy import błędem, a gdy nie wpiszesz żadnego, nie
+zostanie zainstalowany żaden z nich. Programy spoza par instalują się bez wpisu. Linie zgody:
+
+| Linia | Okno, które zastępuje | Bez tej linii |
+|---|---|---|
+| `@kontynuuj-bez-repo` | brak repozytorium dla części programów: „Kontynuuj bez nich” | import się zatrzymuje z listą |
+| `@kontynuuj-bez-pulpitu` | nie rozpoznano pulpitu: „Kontynuuj” | import się zatrzymuje |
+| `@aktualizuj` | zgoda na `sudo pacman -Syu` (tylko bez `--na-sucho`) | import się zatrzymuje |
+| `@zbuduj-yay` | budowa yay z AUR, gdy nie ma yay ani paru, także w repozytoriach | paczki z AUR trafiają na listę „Nie zainstalowano” |
+
+Przy imporcie z plikiem odpowiedzi `pacman`, yay/paru i `flatpak` działają z `--noconfirm`
+(nie zadają pytań); `sudo` nadal pyta o hasło. Przykład:
+
+```text
+# wybór źródeł
+firefox
+@kontynuuj-bez-repo
+@aktualizuj
+```
 
 ## Katalog eksportu – format w wersji 1
 
