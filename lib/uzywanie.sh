@@ -56,7 +56,10 @@ uzywanie_zbierz() {
                 FNR == NR { id[$1] = $2; next }
                 ($1 in id) { gsub(/\037/, ", ", $2); print "pewny", id[$1], "skrót " $2 }' "$tymcz/mapa" -
         fi
-        _uzywanie_terminal "$tymcz"
+        # Komendy jednej paczki sumowane tu: identyczne linie zgubiłby sort -u.
+        _uzywanie_terminal "$tymcz" | awk -F '\t' -v OFS='\t' '
+            { ile[$2] += $3; if (!($2 in ost) || ($4 ~ /^[0-9]+$/ && (ost[$2] == "-" || $4 + 0 > ost[$2] + 0))) ost[$2] = $4 }
+            END { for (id in ile) print "terminal", id, ile[id], ost[id] }'
     } | LC_ALL=C sort -u >"$wy/fakty"
 
     {

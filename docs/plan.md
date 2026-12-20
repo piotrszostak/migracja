@@ -208,6 +208,10 @@ Kopia danych z katalogu domowego też jest poza zakresem: robi ją istniejący `
 - **Tryb `--na-sucho`** (pkt 13): tylko import, bez żadnych zmian w systemie.
 - Testy: `bats-core` i `shellcheck` (oba w repo `extra`) to nowe biblioteki, więc wymagają karty. Bez zgody: zwykły skrypt testowy w bashu.
 
+## Stan
+- Etapy: kroki 0–7 zrobione; **teraz** krok 8 (domknięcie); później: przeprowadzka na prawdziwym systemie (robi użytkownik).
+- Krok 8: usługi – zrobione; README – zrobione; końcowy przegląd `/code-review low` – zrobiony (całe `lib/` i `bin/`, dwa znaleziska naprawione z testem); nazwy przycisków na Plasmie 6 – czeka na użytkownika (zrzut ekranu albo potwierdzenie).
+
 ## Kroki
 Każdy krok to cienki plaster ze sprawdzeniem i commitem. Najpierw paczki, potem KDE: po kroku 5 narzędzie nadaje się już do przeprowadzki.
 
@@ -253,7 +257,7 @@ Każdy krok to cienki plaster ze sprawdzeniem i commitem. Najpierw paczki, potem
 7. **Import KDE i rozpoznanie pulpitu** (pkt 15, 16, 18): rozpoznanie pulpitu nowego systemu na starcie importu z poleceniem, co zrobić; na menedżerze okien bez części Krohnkite, za to z listą skrótów jako ściągą zapisaną do pliku. Przed budową karta: czy eksport ma zapisywać używane części Plasmy (np. `spectacle`), żeby import na menedżerze okien mógł przypomnieć o zamienniku (zmiana formatu eksportu). Dalej: warunek Krohnkite, ustawienia z porównaniem wersji (`main.xml`), kopia `kwinrc`, przeładowanie KWin, lista skrótów z oznaczeniami „najpierw zainstaluj”. Przypadek „Krohnkite nie zainstalowany” musi dać komunikat i pełną listę skrótów. Testy na atrapie katalogu domowego i atrapie `busctl`; nie przeładowywać prawdziwego KWin bez zgody.
    - **Zrobione 2026-12-20** na atrapach (testy); eksport zapisuje `pulpit.tsv` (decyzja w `docs/decyzje.md`). Prawdziwy `kwriteconfig6` i przeładowanie KWin nie sprawdzone.
 8. **Usługi do wglądu** (pkt 17), README z instrukcją (także: „przed importem zainstaluj i włącz Krohnkite” i rozdział o `--odpowiedzi`: format pliku, linie `@aktualizuj`, `@kontynuuj-bez-repo`, `@zbuduj-yay`), sprawdzenie nazw przycisków z instrukcji skrótów na prawdziwej Plasmie 6 (tylko oglądanie, bez zmian), końcowe `/code-review low`.
-   - **Usługi zrobione 2026-12-20** na atrapach (testy) i odczycie tego systemu (`uslugi.tsv`, decyzja w `docs/decyzje.md`). Zostaje README, przyciski na Plasmie 6 i przegląd.
+   - **Usługi zrobione 2026-12-20** na atrapach (testy) i odczycie tego systemu (`uslugi.tsv`, decyzja w `docs/decyzje.md`). README zrobione 2026-12-20 (`0346be6`). Zostaje przegląd reszty kodu i przyciski na Plasmie 6.
 
 ## Czego nie robić
 - Nie dotykać prawdziwego `~/.config` użytkownika podczas testów: używać atrapy `HOME`.

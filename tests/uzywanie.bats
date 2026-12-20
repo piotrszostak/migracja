@@ -53,6 +53,17 @@ terminal	htop	1	-
 EOF
 }
 
+@test "zbieranie: dwie komendy jednej paczki z tymi samymi liczbami sumują się w terminalu" {
+    printf '#!/bin/sh\n' >"$BIN/htopx"
+    chmod +x "$BIN/htopx"
+    printf '%s\thtop 1-1\n' "$BIN/htopx" >>"$ATRAPA_PACMAN_KATALOG/wlasciciele"
+    printf 'htopx\n' >>"$HOME/.bash_history"
+    run uzywanie_zbierz "$WYNIK"
+    [ "$status" -eq 0 ]
+    run grep $'^terminal\thtop\t' "$WYNIK/fakty"
+    [ "$output" = $'terminal\thtop\t2\t-' ]
+}
+
 @test "zbieranie: do wglądu najstarsze zdarzenie KDE, agenci bez .desktop i komendy bez programu" {
     run uzywanie_zbierz "$WYNIK"
     [ "$status" -eq 0 ]
