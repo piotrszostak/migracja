@@ -30,6 +30,7 @@ Narzędzie w bashu do przenoszenia używanych programów i ustawień KDE między
 - W izolacji `git status` pokazuje jako nowe `.bashrc`, `.gitconfig`, `.mcp.json`, `.claude/agents` itp.: to zaślepki sandboxa (urządzenie `1,3`, czyli `/dev/null`), nie pliki projektu. Nie dodawaj ich do commitów; `git add` tylko po nazwach.
 - W izolacji serwery lustrzane pacmana są zablokowane (`CONNECT tunnel failed, response 403`), więc `import --na-sucho` zawsze spada na systemową bazę; podman nie działa (brak `/run/user/1000`). Eksport na prawdziwych danych uruchamia użytkownik do folderu `eksport-proba/` w projekcie (ignorowany przez gita).
 - W izolacji `systemctl` bez `--root` pada (`Failed to connect to system scope bus via local transport: Operation not permitted`): odczyt usług tylko z `--root=/`, w testach atrapa `tests/atrapy/systemctl`.
+- Test na czystym Archu: `tests/kontener` uruchamia użytkownik poza izolacją, log czytasz z `kontener-wynik/`. W odpowiedziach importu identyfikatory programów rozstrzygają tylko pary; które programy instalować, mówi `wybor.txt` eksportu.
 - Bramka przed commitem sprawdza wszystkie zmienione pliki: `git commit -- ścieżki` przy innych zmianach pada; rób jeden commit albo `git stash`.
 
 # Jak ze mną pracować
