@@ -106,3 +106,40 @@ raport_tekst() {
         }
     ' "$1" "$2"
 }
+
+# raport_kde KATALOG PLIK_SKROTOW
+# KATALOG: skroty.tsv (wyjście skroty_zmiany, linie „#” pomijane), krohnkite-wersja (wersja
+# albo „-”) i krohnkite.tsv (ustawienia, linie „#” pomijane). PLIK_SKROTOW: kglobalshortcutsrc,
+# z którego czytano skróty (gdy go nie ma, raport to mówi).
+# Wyjście: sekcja raportu „Skróty KDE i Krohnkite” (z pustą linią przed nagłówkiem).
+raport_kde() {
+    local katalog="$1" wersja ustawien
+    echo
+    echo "== Skróty KDE i Krohnkite =="
+    if [ ! -f "$2" ]; then
+        echo "Brak pliku skrótów KDE (~/.config/kglobalshortcutsrc): skróty nie zostały zapisane."
+    else
+        awk -F '\t' '
+            /^#/ { next }
+            $1 == "zwykly" || $1 == "krohnkite" || $1 == "program" { n++ }
+            $1 == "brak_programu" { brak[++nb] = "   " $2 ": " $6 }
+            $1 == "wlasny" { wl[++nw] = "   " $2 ": " $6 }
+            END {
+                printf "Zmienione skróty do ustawienia ręcznie: %d (lista w pliku skroty-do-ustawienia.txt).\n", n
+                if (nb) print "Skróty do programów, których już nie ma (pominięte):"
+                for (i = 1; i <= nb; i++) { gsub(/\037/, ", ", brak[i]); print brak[i] }
+                if (nw) print "Skróty do własnych programów (poza zakresem, pominięte):"
+                for (i = 1; i <= nw; i++) { gsub(/\037/, ", ", wl[i]); print wl[i] }
+            }
+        ' "$katalog/skroty.tsv"
+    fi
+    wersja="$(cat "$katalog/krohnkite-wersja")"
+    ustawien="$(grep -vc '^#' "$katalog/krohnkite.tsv")" || [ "$?" -eq 1 ]
+    if [ "$wersja" != - ]; then
+        echo "Krohnkite: wersja $wersja, ustawień do przeniesienia: $ustawien."
+    elif [ "$ustawien" -gt 0 ]; then
+        echo "Krohnkite: nie znaleziono skryptu; ustawienia z kwinrc zapisane: $ustawien."
+    else
+        echo "Krohnkite: nie znaleziono."
+    fi
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Migracja paczek i ustawień KDE między systemami na Archu (plan: docs/plan.md).
-# Tryb eksport: używanie programów, raport, wybór w whiptail i zapis katalogu eksportu
-# (format: README.md). Tryb import: rozpoznanie źródeł na nowym systemie i instalacja paczek z repozytoriów i AUR.
+# Tryb eksport: używanie programów, raport, wybór w whiptail, zmienione skróty KDE i Krohnkite
+# oraz zapis katalogu eksportu (format: README.md). Tryb import: rozpoznanie źródeł na nowym systemie i instalacja paczek z repozytoriów i AUR.
 set -euo pipefail
 
 LIB="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib" && pwd)"
@@ -19,6 +19,10 @@ source "$LIB/zrodla.sh"
 source "$LIB/pacman.sh"
 # shellcheck source=lib/import.sh
 source "$LIB/import.sh"
+# shellcheck source=lib/skroty.sh
+source "$LIB/skroty.sh"
+# shellcheck source=lib/krohnkite.sh
+source "$LIB/krohnkite.sh"
 
 WERSJA_FORMATU=1
 
@@ -58,8 +62,25 @@ zapisz_programy() {
     } >"$cel"
 }
 
+# Zmienione skróty i Krohnkite (pkt 14 planu) do katalogu roboczego: skroty.tsv,
+# krohnkite-wersja, krohnkite.tsv. Bez pliku skrótów skroty.tsv ma sam nagłówek.
+zbierz_kde() {
+    local robocze="$1" skroty="$2"
+    {
+        printf '# rodzaj\tkomponent\tgrupa\takcja\topis\tobecne\tdomyslne\tdodane\todebrane\tpaczka\n'
+        if [ -f "$skroty" ]; then
+            skroty_zmiany "$skroty"
+        fi
+    } >"$robocze/skroty.tsv"
+    krohnkite_wersja >"$robocze/krohnkite-wersja" || echo - >"$robocze/krohnkite-wersja"
+    {
+        printf '# klucz\twartosc\n'
+        krohnkite_ustawienia
+    } >"$robocze/krohnkite.tsv"
+}
+
 eksport() {
-    local katalog="" odpowiedzi="" robocze
+    local katalog="" odpowiedzi="" robocze skroty="$HOME/.config/kglobalshortcutsrc"
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --odpowiedzi)
@@ -91,6 +112,9 @@ eksport() {
     uzywanie_zbierz "$robocze"
     ranking_licz <"$robocze/fakty" >"$robocze/ranking"
     raport_tekst "$robocze/ranking" "$robocze/do_wgladu" >"$katalog/raport.txt"
+    echo "Czytam skróty KDE i ustawienia Krohnkite…" >&2
+    zbierz_kde "$robocze" "$skroty"
+    raport_kde "$robocze" "$skroty" >>"$katalog/raport.txt"
     cat "$katalog/raport.txt"
     echo "Raport zapisany: $katalog/raport.txt" >&2
 
@@ -131,6 +155,9 @@ eksport() {
     } >"$katalog/spoza-repo.tsv"
     mkdir -p "$katalog/surowe"
     zrodla_surowe "$katalog/surowe"
+    cp "$robocze/skroty.tsv" "$robocze/krohnkite-wersja" "$robocze/krohnkite.tsv" "$katalog/"
+    skroty_lista <"$robocze/skroty.tsv" >"$katalog/skroty-do-ustawienia.txt"
+    echo "Lista skrótów do ustawienia ręcznie: $katalog/skroty-do-ustawienia.txt" >&2
     echo "$WERSJA_FORMATU" >"$katalog/wersja"
     echo "Eksport zapisany: $katalog. Wybrane programy: $(grep -vc "^#" "$katalog/wybor.txt")." >&2
 }

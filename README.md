@@ -14,6 +14,10 @@ kategorię i lista „Bez śladów użycia”). Przy każdej pozycji jest data o
 Zaznaczone pozycje trafiają do wyboru, który import zainstaluje. Gdy brakuje `whiptail`,
 skrypt doinstalowuje paczkę `libnewt`.
 
+Zapisuje też zmienione skróty KDE (tylko czyta `~/.config/kglobalshortcutsrc`) i ustawienia
+Krohnkite. Lista skrótów do ręcznego ustawienia na nowym systemie jest w
+`KATALOG/skroty-do-ustawienia.txt`.
+
 `--odpowiedzi PLIK` zamiast okienek czyta wybór z pliku (format jak `wybor.txt` niżej).
 
 ## Import (nowy system)
@@ -58,6 +62,10 @@ wartości to `-`. Import czyta te pliki parserem, nigdy przez `source`.
 | `repozytoria-dodatkowe.tsv` | `repo`, `adres` – repo spoza core/extra/multilib i repo dystrybucji, do ręcznego dodania |
 | `spoza-repo.tsv` | wybrane paczki spoza repo: `nazwa`, `wersja`, `status`, `plik`, `bajty` |
 | `paczki/` | pliki paczek „brak źródła” z pamięci podręcznej pacmana (import: `pacman -U`) |
+| `skroty.tsv` | zmienione skróty KDE do parsowania, kolumny niżej |
+| `skroty-do-ustawienia.txt` | lista zmienionych skrótów do odhaczania (`[ ]`) z instrukcją, do czytania przez człowieka |
+| `krohnkite-wersja` | wersja Krohnkite ze starego systemu albo `-`, gdy go nie było |
+| `krohnkite.tsv` | `klucz`, `wartosc` – sekcja `[Script-krohnkite]` z `kwinrc`; wartość w zapisie KConfig, tak jak w pliku (np. `\s` to spacja) |
 | `surowe/` | `pacman-Q.txt`, `pacman-Qqe.txt`, `pacman-Qqm.txt`, `flatpak-list.txt` – nieobrobione listy na wypadek błędu w rankingu |
 
 ### `programy.tsv`
@@ -73,6 +81,22 @@ wartości to `-`. Import czyta te pliki parserem, nigdy przez `source`.
 | `ostatnie` | ostatnie użycie, czas unix |
 | `powod` | powód „na pewno używany” (np. `autostart`, `skrót Meta+Return`) |
 | `repo` | wszystkie repo, które mają paczkę o tej nazwie, po przecinku, w kolejności z `pacman.conf` (pierwsze to przypuszczalne repo pochodzenia) |
+
+### `skroty.tsv`
+
+Kilka klawiszy w jednym polu rozdziela znak `\x1f` (nie `|` ani przecinek, bo `Meta+|` i `Meta+,`
+to klawisze).
+
+| Kolumna | Znaczenie |
+|---|---|
+| `rodzaj` | `zwykly`, `krohnkite` (skrót KWin z akcją od `Krohnkite`), `program` (skrót uruchamiający program), `brak_programu` (skrót do programu, którego na starym systemie już nie ma) albo `wlasny` (skrót do własnego programu z `~/.local/share/applications`); dwa ostatnie są tylko do wglądu |
+| `komponent` | sekcja z `kglobalshortcutsrc` (np. `kwin`), a dla programu plik `.desktop` |
+| `grupa` | nazwa grupy z Ustawień systemowych, a dla programu jego nazwa z pliku `.desktop` |
+| `akcja` | nazwa akcji; dla programu `_launch` (uruchomienie) albo akcja z pliku `.desktop` |
+| `opis` | opis akcji widoczny w Ustawieniach systemowych; dla programu nazwa akcji innej niż `_launch` |
+| `obecne`, `domyslne` | klawisze na starym systemie i domyślne (dla programu z `X-KDE-Shortcuts=`) |
+| `dodane`, `odebrane` | klawisze, których nie ma w domyślnych, i domyślne, których nie ma obecnie |
+| `paczka` | dla programu paczka albo Flatpak z plikiem `.desktop` |
 
 ### `spoza-repo.tsv`, kolumna `status`
 

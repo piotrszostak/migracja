@@ -64,7 +64,50 @@ Programy z bazy KDE bez pliku .desktop (pominięte):
    /usr/lib/xdg-desktop-portal-kde (1)
 Komendy z historii bez programu (np. funkcje fisha):
    mojafunkcja (1)
+
+== Skróty KDE i Krohnkite ==
+Zmienione skróty do ustawienia ręcznie: 1 (lista w pliku skroty-do-ustawienia.txt).
+Skróty do programów, których już nie ma (pominięte):
+   rofi.desktop: Meta+R
+Krohnkite: nie znaleziono.
 EOF2
+}
+
+@test "eksport: skróty KDE i Krohnkite w katalogu eksportu" {
+    cp -R "$PRZYKLADY/krohnkite/dom/." "$HOME/"
+    printf '\n[services][WebApp-poczta.desktop]\n_launch=Meta+P\n' >>"$HOME/.config/kglobalshortcutsrc"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [[ "$stderr" == *"skroty-do-ustawienia.txt"* ]]
+    T=$'\t'
+    diff - "$EKSPORT/skroty.tsv" <<EOF2
+# rodzaj${T}komponent${T}grupa${T}akcja${T}opis${T}obecne${T}domyslne${T}dodane${T}odebrane${T}paczka
+program${T}Alacritty.desktop${T}Alacritty${T}_launch${T}-${T}Meta+Return${T}-${T}Meta+Return${T}-${T}alacritty
+brak_programu${T}rofi.desktop${T}-${T}_launch${T}-${T}Meta+R${T}-${T}-${T}-${T}-
+wlasny${T}WebApp-poczta.desktop${T}-${T}_launch${T}-${T}Meta+P${T}-${T}-${T}-${T}-
+EOF2
+    grep -qxF "[ ] Program Alacritty — dodaj Meta+Return" "$EKSPORT/skroty-do-ustawienia.txt"
+    grep -qF "systemsettings kcm_keys" "$EKSPORT/skroty-do-ustawienia.txt"
+    [ "$(cat "$EKSPORT/krohnkite-wersja")" = 0.9.8.5 ]
+    [ "$(head -1 "$EKSPORT/krohnkite.tsv")" = "# klucz${T}wartosc" ]
+    grep -qxF "screenGapBottom${T}8" "$EKSPORT/krohnkite.tsv"
+    [ "$(grep -vc '^#' "$EKSPORT/krohnkite.tsv")" -eq 4 ]
+    grep -qxF "Krohnkite: wersja 0.9.8.5, ustawień do przeniesienia: 4." "$EKSPORT/raport.txt"
+    grep -qxF "Skróty do własnych programów (poza zakresem, pominięte):" "$EKSPORT/raport.txt"
+    grep -qxF "   WebApp-poczta.desktop: Meta+P" "$EKSPORT/raport.txt"
+    run ! grep -q "rofi" "$EKSPORT/skroty-do-ustawienia.txt"
+}
+
+@test "eksport: bez pliku skrótów i Krohnkite – pusta lista i informacja w raporcie" {
+    rm "$HOME/.config/kglobalshortcutsrc"
+    printf '[Script-krohnkite]\nscreenGapTop=4\n' >"$HOME/.config/kwinrc"
+    run --separate-stderr "$KATALOG_PROJEKTU/bin/migracja" eksport --odpowiedzi "$ODPOWIEDZI" "$EKSPORT"
+    [ "$status" -eq 0 ]
+    [ "$(grep -vc '^#' "$EKSPORT/skroty.tsv")" -eq 0 ]
+    grep -qxF "Brak zmienionych skrótów." "$EKSPORT/skroty-do-ustawienia.txt"
+    [ "$(cat "$EKSPORT/krohnkite-wersja")" = - ]
+    grep -qxF "Brak pliku skrótów KDE (~/.config/kglobalshortcutsrc): skróty nie zostały zapisane." "$EKSPORT/raport.txt"
+    grep -qxF "Krohnkite: nie znaleziono skryptu; ustawienia z kwinrc zapisane: 1." "$EKSPORT/raport.txt"
 }
 
 @test "eksport: bez katalogu docelowego kończy się podpowiedzią i kodem 2" {

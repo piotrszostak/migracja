@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=System Monitor
+Name[pl]=Monitor systemu
+Exec=plasma-systemmonitor
+Categories=Qt;KDE;System;
+X-KDE-Shortcuts=Meta+Esc

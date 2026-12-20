@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Jakiś program
+Exec=jakis
+Categories=Utility;
+X-KDE-Shortcuts=Meta+N
+Actions=nowe-okno;
+
+[Desktop Action nowe-okno]
+Name=New window
+Name[pl]=Nowe okno
+Exec=jakis --nowe-okno
+X-KDE-Shortcuts=Meta+Alt+N

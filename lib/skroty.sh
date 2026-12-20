@@ -9,6 +9,12 @@
 #   np. Meta+, → "Meta+\\,"; Meta+\ → "Meta+\\\\".
 # - Kilka klawiszy w jednym elemencie rozdziela tabulator.
 
+_SKROTY_LIB="$(dirname "${BASH_SOURCE[0]}")"
+# shellcheck source=lib/desktop.sh
+source "$_SKROTY_LIB/desktop.sh"
+# shellcheck source=lib/pacman.sh
+source "$_SKROTY_LIB/pacman.sh"
+
 # Wspólne funkcje awk: odescapowanie KConfig, podział listy, łączenie klawiszy znakiem \x1f.
 _SKROTY_AWK_WSPOLNE='
     # Wejście: surowa wartość z pliku. Wyjście: tekst po odescapowaniu KConfig.
@@ -130,4 +136,184 @@ skroty_uslugi_przypisane() {
 # jako zbiory klawiszy (kolejność bez znaczenia), także obecne none przy domyślnym niepustym.
 skroty_zmienione_zwykle() {
     _skroty_parsuj zmienione "$@"
+}
+
+# _skroty_nazwa PLIK SEKCJA – Name= z [SEKCJI] w języku z LC_ALL/LC_MESSAGES/LANG
+# (Name[pl_PL], potem Name[pl]), a bez tłumaczenia zwykłe Name=. Kod 1, gdy nie ma żadnego.
+_skroty_nazwa() {
+    local jezyk="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+    jezyk="${jezyk%%.*}"
+    jezyk="${jezyk%%@*}"
+    case "$jezyk" in
+        "" | C | POSIX) ;;
+        *)
+            desktop_pole "$1" "$2" "Name[$jezyk]" && return 0
+            if [ "${jezyk%%_*}" != "$jezyk" ]; then
+                desktop_pole "$1" "$2" "Name[${jezyk%%_*}]" && return 0
+            fi
+            ;;
+    esac
+    desktop_pole "$1" "$2" Name
+}
+
+# _skroty_programy < wiersze skroty_czytaj
+# Wyjście dla każdego wiersza "uslugi" (format pośredni dla skroty_zmiany):
+#   <rodzaj> <plik.desktop> <nazwa> <akcja> <nazwa akcji> <obecne> <domyślne> <właściciel>
+#   rodzaj: program, brak_programu albo wlasny; właściciel: ścieżka systemowa pliku .desktop
+#   (do zamiany na paczkę), identyfikator Flatpaka albo -.
+_skroty_programy() {
+    local rodzaj plik akcja obecne znaleziony kod zrodlo czytany systemowy nazwa opis domyslne wlasciciel
+    while IFS=$'\t' read -r rodzaj plik akcja obecne; do
+        [ "$rodzaj" = uslugi ] || continue
+        kod=0
+        znaleziony="$(desktop_znajdz "$plik")" || kod=$?
+        if [ "$kod" -ne 0 ]; then
+            rodzaj=brak_programu
+            [ "$kod" -ne 2 ] || rodzaj=wlasny
+            printf '%s\t%s\t-\t%s\t-\t%s\t-\t-\n' "$rodzaj" "$plik" "$akcja" "$obecne"
+            continue
+        fi
+        IFS=$'\t' read -r zrodlo czytany systemowy <<<"$znaleziony"
+        nazwa="$(_skroty_nazwa "$czytany" "Desktop Entry")" || nazwa=-
+        opis=-
+        if [ "$akcja" != _launch ]; then
+            opis="$(_skroty_nazwa "$czytany" "Desktop Action $akcja")" || opis=-
+        fi
+        domyslne="$(desktop_skrot_domyslny "$czytany" "$akcja" |
+            awk 'length($0) { printf "%s%s", (n++ ? "\037" : ""), $0 }')"
+        case "$zrodlo" in
+            flatpak-*) wlasciciel="${plik%.desktop}" ;;
+            *) wlasciciel="$systemowy" ;;
+        esac
+        printf 'program\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$plik" "$nazwa" "$akcja" "$opis" \
+            "$obecne" "$domyslne" "$wlasciciel"
+    done
+}
+
+# skroty_zmiany [PLIK] – zmienione skróty do zapisu w eksporcie (pkt 14 planu); domyślnie
+# $HOME/.config/kglobalshortcutsrc.
+# Wyjście (pola rozdzielone tabulatorem):
+#   <rodzaj> <komponent> <grupa> <akcja> <opis> <obecne> <domyślne> <dodane> <odebrane> <paczka>
+#   rodzaj: zwykly; krohnkite (komponent kwin, akcja od „Krohnkite”); program (sekcja [services]);
+#     brak_programu (pliku .desktop nie ma); wlasny (plik tylko w ~/.local/share/applications).
+#   Dla programów: komponent = plik .desktop, grupa = Name= (w języku systemu), opis = nazwa akcji
+#     innej niż _launch, paczka = paczka albo Flatpak z plikiem .desktop. Domyślne z X-KDE-Shortcuts=.
+#   Klawisze rozdzielone \x1f; dodane w kolejności obecnych, odebrane w kolejności domyślnych.
+#   Pole bez wartości: -. Kolejność: zwykłe skróty jak w pliku, potem programy jak w pliku.
+#   Program bez różnicy (zbiory równe) jest pominięty; brak_programu i wlasny tylko z klawiszem.
+skroty_zmiany() {
+    local plik="${1:-$HOME/.config/kglobalshortcutsrc}" wiersze posrednie wlasciciele
+    wiersze="$(skroty_czytaj "$plik")" || return
+    posrednie="$(
+        _skroty_parsuj zmienione "$plik" | awk -F'\t' -v OFS='\t' '{
+            rodzaj = ($2 == "kwin" && $4 ~ /^Krohnkite/) ? "krohnkite" : "zwykly"
+            print rodzaj, $2, $3, $4, ($7 == "" ? "-" : $7), $5, $6, "-"
+        }'
+        _skroty_programy <<<"$wiersze"
+    )" || return
+    wlasciciele="$(awk -F'\t' '$1 == "program" && $8 ~ /^\// { print $8 }' <<<"$posrednie" |
+        pacman_wlasciciele)" || return
+    awk -F'\t' -v OFS='\t' '
+        # Wejście: klawisze rozdzielone \x1f (puste i none = brak). Wyjście: tablica t, liczba.
+        function klawisze(s, t,    n, i, k, u) {
+            n = split(s, u, "\037"); k = 0
+            for (i = 1; i <= n; i++) if (u[i] != "" && u[i] != "none") t[++k] = u[i]
+            return k
+        }
+        # Klawisze z a, których nie ma w b, w kolejności a; połączone \x1f.
+        function roznica(a, b,    ta, tb, na, nb, i, j, w, jest) {
+            na = klawisze(a, ta); nb = klawisze(b, tb); w = ""
+            for (i = 1; i <= na; i++) {
+                jest = 0
+                for (j = 1; j <= nb; j++) if (ta[i] == tb[j]) jest = 1
+                if (!jest) w = (w == "" ? "" : w "\037") ta[i]
+            }
+            return w
+        }
+        function albo_kreska(s) { return (s == "" || s == "none") ? "-" : s }
+        FNR == NR { if ($2 != "-") paczka[$1] = $2; next }
+        $0 == "" { next }
+        {
+            dodane = roznica($6, $7); odebrane = roznica($7, $6)
+            if ($1 == "program" && dodane == "" && odebrane == "") next
+            if ($1 == "brak_programu" || $1 == "wlasny") {
+                if (albo_kreska($6) == "-") next
+                dodane = ""; odebrane = ""
+            }
+            p = $8
+            if (p ~ /^\//) p = (p in paczka) ? paczka[p] : "-"
+            print $1, $2, $3, $4, $5, albo_kreska($6), albo_kreska($7), albo_kreska(dodane),
+                albo_kreska(odebrane), p
+        }
+    ' <(printf '%s\n' "$wlasciciele") <(printf '%s\n' "$posrednie")
+}
+
+# skroty_lista < wyjście skroty_zmiany (linie od „#” pomijane)
+# Wyjście: lista skrótów do ręcznego ustawienia dla człowieka (pkt 15 planu): nagłówek, grupy
+# „Zwykłe skróty”, „Skróty programów”, „Skróty Krohnkite”, „Odebrane klawisze” (puste pominięte),
+# każda pozycja z polem „[ ] ”, a pod listą instrukcja. Odebrane klawisze: wpisy bez dodanych
+# klawiszy (poza Krohnkite). Wpisy brak_programu i wlasny nie trafiają na listę.
+# Bez pozycji: „Brak zmienionych skrótów.” bez instrukcji.
+skroty_lista() {
+    local lista
+    lista="$(awk -F'\t' '
+        function pokaz(s) { gsub(/\037/, ", ", s); return s }
+        # Klawisze z a bez tych z b (pola z „-” = brak), w kolejności a, do pokazania.
+        function bez(a, b,    ta, tb, na, nb, i, j, w, jest) {
+            na = (a == "-") ? 0 : split(a, ta, "\037"); nb = (b == "-") ? 0 : split(b, tb, "\037")
+            w = ""
+            for (i = 1; i <= na; i++) {
+                jest = 0
+                for (j = 1; j <= nb; j++) if (ta[i] == tb[j]) jest = 1
+                if (!jest) w = (w == "" ? "" : w ", ") ta[i]
+            }
+            return w
+        }
+        function zostaw(domyslne, odebrane,    z) {
+            z = bez(domyslne, odebrane)
+            return (z == "") ? "" : " (zostaw " z ")"
+        }
+        /^#/ { next }
+        $1 != "zwykly" && $1 != "krohnkite" && $1 != "program" { next }
+        {
+            if ($1 == "program")
+                etykieta = "Program " ($3 != "-" ? $3 : $2) ($5 != "-" ? " › " $5 : "")
+            else
+                etykieta = $3 " › " ($5 != "-" ? $5 : $4)
+            if ($1 != "krohnkite" && $8 == "-" && $9 != "-") {
+                g = 4; co = "usuń " pokaz($9) zostaw($7, $9)
+            } else if ($1 == "program") {
+                g = 2; co = "dodaj " pokaz($8) ($9 != "-" ? ", usuń " pokaz($9) : "") zostaw($7, $9)
+            } else {
+                g = ($1 == "zwykly") ? 1 : 3
+                co = "ustaw " pokaz($6) " (domyślnie: " ($7 == "-" ? "brak" : pokaz($7)) ")"
+            }
+            poz[g] = poz[g] "[ ] " etykieta " — " co "\n"
+        }
+        END {
+            tytul[1] = "Zwykłe skróty"; tytul[2] = "Skróty programów"
+            tytul[3] = "Skróty Krohnkite"; tytul[4] = "Odebrane klawisze"
+            for (g = 1; g <= 4; g++) if (g in poz) printf "\n%s\n%s", tytul[g], poz[g]
+        }
+    ')" || return
+    echo "Skróty klawiszowe do ustawienia ręcznie"
+    if [ -z "$lista" ]; then
+        printf '\nBrak zmienionych skrótów.\n'
+        return 0
+    fi
+    printf '%s\n' "$lista"
+    cat <<'KONIEC'
+
+Jak ustawić
+1. Otwórz edytor skrótów komendą: systemsettings kcm_keys
+   (albo Ustawienia systemowe → Klawiatura → Skróty).
+2. Zwykły skrót: wpisz opis akcji w wyszukiwarkę, wybierz akcję, dodaj własny skrót
+   i naciśnij klawisz. Odebrany klawisz: usuń skrót domyślny.
+3. Skrót programu: wyszukaj program po nazwie. Gdy go nie ma na liście:
+   „Dodaj nowy → Aplikacja”, wybierz program i ustaw klawisz.
+4. Gdy klawisz jest zajęty, KDE zapyta, czy odebrać go innej akcji.
+5. Krohnkite: najpierw zainstaluj go i włącz (Ustawienia systemowe → Zarządzanie oknami →
+   Skrypty KWin). Jego skróty pojawią się dopiero wtedy, w grupie KWin, pod hasłem „Krohnkite”.
+6. Zmiany zapisuje przycisk „Zastosuj”.
+KONIEC
 }

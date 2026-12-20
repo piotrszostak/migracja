@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Autor testowy"
+            }
+        ],
+        "Description": "Dynamic Tiling Extension for KWin 6",
+        "EnabledByDefault": false,
+        "Id": "krohnkite",
+        "License": "MIT",
+        "Name": "Krohnkite",
+        "Version": "0.9.8.5"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/script.js"
+}

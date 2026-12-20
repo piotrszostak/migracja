@@ -1,0 +1,19 @@
+[Desktops]
+Number=1
+
+[Plugins]
+krohnkiteEnabled=true
+
+[Script-krohnkite]
+# komentarz
+enableMonocleLayout=false
+ignoreClass=yakuake,spectacle,Conky
+
+screenGapBottom=8
+ignoreTitle=Okno\szapisu\tpliku
+
+[Script-krohnkite][$i]
+zablokowane=1
+
+[Windows]
+BorderlessMaximizedWindows=true

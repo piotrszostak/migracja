@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=KRunner
+Exec=krunner
+NoDisplay=true
+X-KDE-Shortcuts=Alt+Space,Alt+F2,Search
