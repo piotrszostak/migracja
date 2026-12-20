@@ -525,7 +525,17 @@ przygotuj_sudo() {
     run --separate-stderr import_instaluj_repo "$BATS_TEST_TMPDIR/zrodla"
     [ "$status" -eq 0 ]
     [ "$output" = "$(cat "$BATS_TEST_TMPDIR/zrodla")" ]
+    [ "$stderr" = "" ]
     [ ! -e "$ATRAPA_SUDO_KATALOG/wywolania" ]
+}
+
+@test "import_instaluj_repo: z paczkami z repo pisze komunikat postępu na stderr" {
+    przygotuj_whiptail
+    przygotuj_sudo
+    printf 'htop\textra\tinstaluj\t-\n' >"$BATS_TEST_TMPDIR/zrodla"
+    run --separate-stderr import_instaluj_repo "$BATS_TEST_TMPDIR/zrodla"
+    [ "$status" -eq 0 ]
+    [ "$stderr" = "Instaluję paczki z repozytoriów…" ]
 }
 
 # --- import_instaluj_pliki: paczki „brak źródła” z pliku w eksporcie (pkt 10 planu) ---

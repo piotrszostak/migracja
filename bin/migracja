@@ -227,7 +227,6 @@ import() {
         uslugi_import "$katalog"
         return
     fi
-    echo "Instaluję paczki z repozytoriów…" >&2
     # W trybie --odpowiedzi pacman nie może czekać na odpowiedź (pkt 8 planu).
     import_instaluj_repo "$tymczasowy/wybrane" ${odpowiedzi:+--noconfirm} >"$tymczasowy/po-repo"
     import_instaluj_aur "$tymczasowy/po-repo" "$tymczasowy" "$odpowiedzi" >"$tymczasowy/po-aur"

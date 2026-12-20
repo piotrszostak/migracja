@@ -399,10 +399,13 @@ Teraz zostanie uruchomione: sudo pacman -Syu" 12 70; then
 # transakcją `sudo pacman -S --needed repo/paczka...` (pkt 8 planu). Przy błędzie paczka po
 # paczce. Wyjście: PLIK_ZRODEL, w którym te paczki mają stan `zainstalowany` (uwaga bez zmian)
 # albo `nieudany` (uwaga: linie `error:` pacmana po „; ”, bez nich ostatnia linia). Wyjście
-# pacmana (pytania, postęp) idzie na stderr.
+# pacmana (pytania, postęp) idzie na stderr, przed nim komunikat postępu – tylko gdy jest co instalować.
 import_instaluj_repo() {
     local opcje=()
     [ "${2:-}" != "--noconfirm" ] || opcje=(--noconfirm)
+    if awk -F '\t' -v rodzaj=repo "$_IMPORT_AWK_CEL"'cel() != "" { jest = 1 } END { exit !jest }' "$1"; then
+        echo "Instaluję paczki z repozytoriów…" >&2
+    fi
     _import_instaluj "$1" repo sudo pacman -S --needed "${opcje[@]}"
 }
 
