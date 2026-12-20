@@ -156,6 +156,20 @@ _skroty_nazwa() {
     desktop_pole "$1" "$2" Name
 }
 
+# _skroty_znajdz PLIK.desktop
+# Jak desktop_znajdz, ale gdy pliku nie ma w menu, szuka też w ${MIGRACJA_ROOT:-}/usr/share/
+# kglobalaccel: tam Plasma 6 trzyma pliki skrótów swoich części (np. org.kde.krunner.desktop).
+_skroty_znajdz() {
+    local kod=0 globalny="${MIGRACJA_ROOT:-}/usr/share/kglobalaccel/$1"
+    desktop_znajdz "$1" || kod=$?
+    [ "$kod" -ne 0 ] || return 0
+    if [ -f "$globalny" ]; then
+        printf 'system\t%s\t%s\n' "$globalny" "$globalny"
+        return 0
+    fi
+    return "$kod"
+}
+
 # _skroty_programy < wiersze skroty_czytaj
 # Wyjście dla każdego wiersza "uslugi" (format pośredni dla skroty_zmiany):
 #   <rodzaj> <plik.desktop> <nazwa> <akcja> <nazwa akcji> <obecne> <domyślne> <właściciel>
@@ -166,7 +180,7 @@ _skroty_programy() {
     while IFS=$'\t' read -r rodzaj plik akcja obecne; do
         [ "$rodzaj" = uslugi ] || continue
         kod=0
-        znaleziony="$(desktop_znajdz "$plik")" || kod=$?
+        znaleziony="$(_skroty_znajdz "$plik")" || kod=$?
         if [ "$kod" -ne 0 ]; then
             rodzaj=brak_programu
             [ "$kod" -ne 2 ] || rodzaj=wlasny
@@ -330,7 +344,7 @@ skroty_oznacz() {
     local gotowy="$1" wiersze plik brakujace=""
     wiersze="$(cat)"
     while IFS= read -r plik; do
-        desktop_znajdz "$plik" >/dev/null || brakujace+="$plik"$'\n'
+        _skroty_znajdz "$plik" >/dev/null || brakujace+="$plik"$'\n'
     done < <(awk -F'\t' '$1 == "program" { print $2 }' <<<"$wiersze")
     awk -F'\t' -v OFS='\t' -v gotowy="$gotowy" -v brakujace="$brakujace" '
         BEGIN { n = split(brakujace, t, "\n"); for (i = 1; i <= n; i++) if (t[i] != "") brak[t[i]] = 1 }

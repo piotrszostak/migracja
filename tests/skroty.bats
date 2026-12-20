@@ -19,8 +19,9 @@ przygotuj_programy() {
     export ATRAPA_PACMAN_KATALOG="$BATS_TEST_TMPDIR/pacman"
     mkdir -p "$ATRAPA_PACMAN_KATALOG"
     local a="$MIGRACJA_ROOT/usr/share/applications"
+    # KRunner jak w Plasmie 6: plik tylko w /usr/share/kglobalaccel, nie w applications.
     printf '%s\n' "$a/Alacritty.desktop${T}alacritty 0.13-1" \
-        "$a/org.kde.krunner.desktop${T}plasma-workspace 6.2-1" \
+        "$MIGRACJA_ROOT/usr/share/kglobalaccel/org.kde.krunner.desktop${T}plasma-workspace 6.2-1" \
         "$a/org.kde.plasma-systemmonitor.desktop${T}plasma-systemmonitor 6.2-1" \
         "$a/jakis.desktop${T}jakis 1-1" >"$ATRAPA_PACMAN_KATALOG/wlasciciele"
     PLIK="$BATS_TEST_TMPDIR/kglobalshortcutsrc"
