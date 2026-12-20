@@ -3,6 +3,74 @@
 Narzędzie do przeniesienia programów (paczki Archa, AUR, Flatpak) i ustawień KDE na nowy
 system: Arch, EndeavourOS, CachyOS. Plan i zakres: `docs/plan.md`.
 
+## Szybki start
+
+Eksport działa tylko na KDE Plasma. Import działa na każdym pulpicie albo menedżerze okien
+(szczegóły w „Import”). Język systemu nie ma znaczenia.
+
+Potrzebne na obu systemach: `bash`, `pacman`, `sudo` i zwykłe konto (nie root; skrypt sam
+woła `sudo` tam, gdzie trzeba). Na starym systemie także `sqlite3` (paczka `sqlite`, na Plasmie
+zwykle już jest). `whiptail` (paczka `libnewt`) skrypt doinstaluje sam. Na nowym systemie `git`
+przyda się do pobrania narzędzia i do budowy yay, a `fakeroot` do próby `--na-sucho` na świeżej
+bazie paczek.
+
+### 1. Stary system: eksport
+
+Pobierz narzędzie i zapisz eksport na pendrive (albo inny dysk, który przeniesiesz):
+
+```bash
+git clone git@github.com:piotrszostak/migracja.git ~/migracja
+```
+
+```bash
+~/migracja/bin/migracja eksport /run/media/$USER/PENDRIVE/eksport
+```
+
+`PENDRIVE` zamień na nazwę swojego pendrive’a (sprawdzisz ją komendą `ls /run/media/$USER`).
+Skrypt pokaże raport i okna z listami programów: zaznacz spacją, co przenieść, zatwierdź Enterem.
+Na końcu zobaczysz ścieżkę katalogu eksportu. Na pendrive zapisz też samo narzędzie, na wypadek
+gdyby na nowym systemie nie było jeszcze dostępu do GitHuba:
+
+```bash
+cp -r ~/migracja /run/media/$USER/PENDRIVE/
+```
+
+### 2. Nowy system: przygotowanie
+
+1. Zainstaluj system i zaloguj się do pulpitu, na którym chcesz pracować.
+2. Na Plasmie zainstaluj i włącz Krohnkite (opis w „Przed importem” niżej).
+3. Skopiuj narzędzie z pendrive’a albo pobierz je z GitHuba:
+
+```bash
+cp -r /run/media/$USER/PENDRIVE/migracja ~/migracja
+```
+
+### 3. Nowy system: próba i import
+
+```bash
+~/migracja/bin/migracja import --na-sucho /run/media/$USER/PENDRIVE/eksport
+```
+
+Próba niczego nie instaluje: przeczytaj, co i skąd zostanie zainstalowane, czego brakuje.
+Gdy wszystko się zgadza:
+
+```bash
+~/migracja/bin/migracja import /run/media/$USER/PENDRIVE/eksport
+```
+
+Import zapyta o aktualizację systemu i o hasło `sudo`, potem instaluje programy. Na końcu
+zobaczysz listę „Nie zainstalowano” (jeśli coś się nie udało), ustawienia Krohnkite, skróty do
+ustawienia ręcznie (Plasma: `skroty-do-ustawienia.txt`, inny pulpit: `skroty-sciaga.txt`
+w katalogu eksportu) i komendy do włączenia usług. Import można uruchomić ponownie: pomija to,
+co już jest zainstalowane.
+
+Pełna składnia (`bin/migracja` bez argumentów wypisze ją sama):
+
+```text
+migracja eksport [--odpowiedzi PLIK] KATALOG
+migracja import [--na-sucho] [--odpowiedzi PLIK] KATALOG
+```
+
 ## Eksport (stary system)
 
 ```bash
