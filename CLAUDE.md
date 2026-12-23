@@ -6,7 +6,8 @@
 
 Narzędzie w bashu do przenoszenia używanych programów i ustawień KDE między systemami na Archu: eksport ze starego, import na nowym.
 
-- Plan: `docs/plan.md`, decyzje i powody: `docs/decyzje.md`. Zamkniętych decyzji nie otwierasz bez nowego powodu. „Dalej” = następny krok z `docs/plan.md`.
+- **Projekt zamknięty 2026-12-23**, wnioski: `docs/wnioski.md`. „Dalej” nie ma kolejnego kroku: powiedz to i zapytaj, co zrobić; kodu nie rozwijasz bez prośby.
+- Plan: `docs/plan.md`, decyzje i powody: `docs/decyzje.md`. Zamkniętych decyzji nie otwierasz bez nowego powodu.
 - Tylko bash (bez Pythona), liczenie w `awk`, `set -euo pipefail`. Pliki eksportu parsujesz, nigdy `source`/`eval`.
 - Testy zawsze na atrapie `HOME` i atrapach komend w `PATH`; prawdziwego `~/.config`, bazy KDE, historii i `kglobalshortcutsrc` nie zmieniasz.
 - Na tym komputerze niczego nie instalujesz i nie wołasz `sudo`; import tylko `--na-sucho`, prawdziwe instalacje tylko w kontenerze `podman`.

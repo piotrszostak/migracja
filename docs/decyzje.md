@@ -163,3 +163,6 @@ Wszystkie zaakceptował użytkownik („1–6 ok”, pkt 7 osobno).
 - Zgłoszenie użytkownika (zrzut): w oknie eksportu „przenie<9B><87>” zamiast „przenieść” oraz szary tekst na błękitnej liście nie do przeczytania.
 - *Założenie agenta:* gdy kodowanie nie jest UTF-8 (terminal bez ustawionego języka), `bin/migracja` ustawia `LC_CTYPE=C.UTF-8` (i `LC_ALL`, jeśli jest ustawione). C.UTF-8 jest wbudowane w glibc. Odrzucone: ustawiać kodowanie przy każdym wywołaniu whiptail (wiele miejsc).
 - Wybór użytkownika: **okna czarno-białe** przez `NEWT_COLORS` (lista czarna na białym, kursor biały na czarnym, okno czarne na jasnoszarym); własne `NEWT_COLORS` użytkownika wygrywa. Odrzucone: ciemny zestaw (zależny od tego, jak motyw pokazuje żółty i niebieski), zmiana samej listy.
+
+## 2026-12-23 — zamknięcie projektu
+- Wybór użytkownika: **projekt zamknięty bez zmian w kodzie, wnioski w `docs/wnioski.md`.** Powód: użytkownik chce tylko przenieść projekty na drugi komputer; wystarczą do tego jedna komenda `pacman` i `rsync` przez SSH. Odrzucone: wycięcie skrótów, Krohnkite, rozpoznawania pulpitu i usług (przeróbka działającego kodu, który nie jest już potrzebny).

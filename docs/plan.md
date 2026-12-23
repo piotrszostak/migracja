@@ -1,5 +1,7 @@
 # Plan: skrypt migracji paczek i ustawień KDE między systemami na Archu
 
+**Projekt zamknięty 2026-12-23** (decyzja użytkownika). Nie ma następnych kroków; plan zostaje jako opis tego, co powstało. Wnioski: `docs/wnioski.md`.
+
 Ten plan jest dla agenta, który zaczyna bez kontekstu. Decyzje użytkownika są zamknięte i nie otwieraj ich bez nowego powodu. O nowe decyzje dotyczące wyglądu lub działania pytaj kartą. Powody i odrzucone warianty są w `docs/decyzje.md`.
 
 Wersja planu: 2026-12-17 (po czwartym przeglądzie: skróty nie są importowane, tylko wypisywane z instrukcją).
